@@ -12,6 +12,7 @@ type Msg = {
 } | null;
 
 export type SubjectFormValues = {
+  slug: string;
   name: string;
   nameCn: string;
   summary: string;
@@ -106,6 +107,22 @@ export function SubjectForm({
           <input id="name" name="name" defaultValue={values.name} required className={inputCls} />
         </Field>
       </div>
+
+      <FormField
+        label="URL slug"
+        htmlFor="slug"
+        hint="小写字母、数字与连字符；纯数字 = ID 回退形态。改后旧链接不保留"
+        error={err("slug")}
+      >
+        <input
+          id="slug"
+          name="slug"
+          defaultValue={values.slug}
+          required
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          className={`${inputCls} font-mono`}
+        />
+      </FormField>
 
       <Field label="简介" htmlFor="summary" lockable subjectId={subjectId} locked={!!lockedFields.summary}>
         <textarea id="summary" name="summary" defaultValue={values.summary} rows={5} className={textareaCls} />

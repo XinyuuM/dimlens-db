@@ -112,6 +112,7 @@ export default async function SubjectAdminPage({ params }: { params: Promise<{ i
           <SubjectForm
             subjectId={id}
             values={{
+              slug: subject.slug,
               name: subject.name,
               nameCn: subject.nameCn ?? "",
               summary: subject.summary ?? "",

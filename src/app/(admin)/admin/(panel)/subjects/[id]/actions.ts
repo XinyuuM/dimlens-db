@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { actionErr, actionOk, requireAdminAction, type ActionResult } from "@/lib/action-result";
 import { writeChangeLog } from "@/lib/changelog";
 import { prisma } from "@/lib/db";
+import { SLUG_RE } from "@/lib/slug";
 
 type Msg = ActionResult<string>;
 
@@ -38,6 +39,19 @@ export async function saveSubjectAction(_prev: Msg | null, formData: FormData): 
   }
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return actionErr("validation", "原名必填", { name: "必填" });
+
+  // §9.5：后台可改 slug；旧 URL 不做 301（P0 接受），改后新旧两个路径都失效缓存
+  const slug = String(formData.get("slug") ?? "").trim();
+  if (!SLUG_RE.test(slug)) {
+    return actionErr("validation", "slug 仅限小写字母、数字与连字符", { slug: "格式无效" });
+  }
+  if (slug !== subject.slug) {
+    const taken = await prisma.subject.findUnique({ where: { slug }, select: { id: true, name: true } });
+    if (taken && taken.id !== subject.id) {
+      return actionErr("conflict", `slug 已被「${taken.name}」占用`, { slug: "已被占用" });
+    }
+  }
+
   const dataStatus = String(formData.get("dataStatus") ?? subject.dataStatus);
   if (!["draft", "reviewing", "published", "hidden"].includes(dataStatus)) {
     return actionErr("validation", "可见性无效", { dataStatus: "无效状态" });
@@ -65,6 +79,7 @@ export async function saveSubjectAction(_prev: Msg | null, formData: FormData): 
   }
 
   const next = {
+    slug,
     medium,
     name,
     nameCn: String(formData.get("nameCn") ?? "").trim() || null,
@@ -109,6 +124,7 @@ export async function saveSubjectAction(_prev: Msg | null, formData: FormData): 
   }
 
   revalidateSubject(subject.slug);
+  if (slug !== subject.slug) revalidateSubject(slug);
   return actionOk("已保存");
 }
 

@@ -10,6 +10,7 @@ import { actionErr, actionOk, requireAdminAction, type ActionResult } from "@/li
 import { writeChangeLog } from "@/lib/changelog";
 import { prisma } from "@/lib/db";
 import { quarterWord } from "@/lib/format";
+import { romanizeSlug, slugHasLetter } from "@/lib/slug";
 import {
   MAX_FILE_BYTES,
   parseCsv,
@@ -40,15 +41,7 @@ function dateOrIso(v: unknown): Date | null {
   return null;
 }
 
-/** §9.5 slug 生成：小写罗马字，非字母数字转 -；中文无可转写 → 空串（回退 subject） */
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
+/** 冲突时追加 -2/-3… 后缀保证 slug 唯一 */
 async function ensureUniqueSlug(
   tx: { subject: { findMany: (args: object) => Promise<{ slug: string }[]> } },
   base: string,
@@ -611,13 +604,17 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
           updated += 1;
         } else {
           // ---- insert 分支：新建 draft 条目 ----
-          const slugBase = slugify(n.name);
-          const slug = await ensureUniqueSlug(tx, slugBase);
+          // §9.5 slug：原名罗马字优先；纯中/日文或只剩数字时回退数字 ID（插入后用自增 id 回写）
+          const romaji = romanizeSlug(n.name);
+          const useRomaji = slugHasLetter(romaji);
+          const pendingSlug = useRomaji
+            ? await ensureUniqueSlug(tx, romaji)
+            : `__pending_${crypto.randomUUID().slice(0, 8)}`;
           // 季度归属以批次目标季度为准（12 月下旬早放映的 1 月新番也归批次季度）；未绑定季度的批次再按行日期推导
           const seasonId = batch.seasonId ?? (n.date ? await resolveSeason(tx, n.date) : null);
           const subject = await tx.subject.create({
             data: {
-              slug,
+              slug: pendingSlug,
               medium: (n.medium || "other") as "tv" | "movie" | "ova" | "ona" | "special" | "other",
               name: n.name,
               nameCn: n.name_cn,
@@ -634,6 +631,11 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
               dataStatus: "draft",
             },
           });
+          let slug = pendingSlug;
+          if (!useRomaji) {
+            slug = await ensureUniqueSlug(tx, subject.id.toString()); // "84"；被人工占用时追加 -2
+            await tx.subject.update({ where: { id: subject.id }, data: { slug } });
+          }
           subjectId = subject.id;
           await attachDerived(tx, subject.id, n);
           await writeChangeLog(tx, {
