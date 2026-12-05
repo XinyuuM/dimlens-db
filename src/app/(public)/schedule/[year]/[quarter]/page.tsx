@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getSeasonSchedule, parseQuarterParams } from "@/lib/queries/public";
+import { getSeasonSchedule, isPlausibleQuarterYear, listSeasonOptions, parseQuarterParams } from "@/lib/queries/public";
 import { SeasonPicker } from "@/components/season-picker";
 import { SortSelect } from "@/components/sort-select";
 import { SubjectCard } from "@/components/subject-card";
@@ -62,6 +62,7 @@ export default async function SeasonSchedulePage({ params, searchParams }: Props
   const data = await getSeasonSchedule(q.year, q.quarter);
   if (!data) notFound();
   const { subjects } = data;
+  const seasonOptions = await listSeasonOptions();
 
   const bj = beijingNow();
   const today = new Date(Date.UTC(bj.year, bj.month - 1, bj.day));
@@ -102,7 +103,7 @@ export default async function SeasonSchedulePage({ params, searchParams }: Props
 
   // 相邻季导航（空态引导）
   const prevQ = q.quarter === 1 ? { year: q.year - 1, quarter: 4 } : { year: q.year, quarter: q.quarter - 1 };
-  const inRange = (y: number) => y >= 2020 && y <= 2035;
+  const inRange = isPlausibleQuarterYear;
 
   return (
     <div className="container-gutter py-10 max-md:py-6">
@@ -110,7 +111,7 @@ export default async function SeasonSchedulePage({ params, searchParams }: Props
         title={`${q.year} ${quarterWord(q.quarter)}新番`}
         caption={`共 ${subjects.length} 部 · 时间均为北京时间`}
       >
-        <SeasonPicker year={q.year} quarter={q.quarter} />
+        <SeasonPicker year={q.year} quarter={q.quarter} options={seasonOptions} />
       </PageHeader>
 
       {/* 视图切换 + 排序 */}

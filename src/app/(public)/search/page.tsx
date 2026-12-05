@@ -1,5 +1,5 @@
 import { beijingNow, quarterToSlug } from "@/lib/format";
-import { searchSubjects } from "@/lib/queries/public";
+import { listSeasonOptions, searchSubjects } from "@/lib/queries/public";
 import { SearchInput } from "@/components/search-input";
 import { SearchFilters } from "@/components/search-filters";
 import { SubjectCard } from "@/components/subject-card";
@@ -58,6 +58,7 @@ export default async function SearchPage({ searchParams }: Props) {
   }
 
   const result = await searchSubjects({ q, medium, quarter, sort, page });
+  const seasons = await listSeasonOptions();
 
   // 分页链接：保留全部筛选 query
   const searchHref = (p: number) => {
@@ -80,7 +81,7 @@ export default async function SearchPage({ searchParams }: Props) {
         <p className="text-sm text-text-tertiary" role="status">
           「{q}」共 {result.total} 条结果
         </p>
-        <SearchFilters medium={medium} quarter={quarter} sort={sort} />
+        <SearchFilters medium={medium} quarter={quarter} sort={sort} seasons={seasons} />
       </div>
 
       {result.rows.length === 0 ? (

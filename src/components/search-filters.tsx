@@ -2,32 +2,28 @@
 
 import { useRouter } from "next/navigation";
 import { MEDIUM_LABEL } from "@/lib/format";
+import type { SeasonOptions } from "@/components/season-picker";
 
 const MEDIUMS = ["tv", "movie", "ova", "ona", "special", "other"] as const;
 const QUARTER_WORD = ["", "冬", "春", "夏", "秋"];
 
-// 2020–2035 季度选项（新 → 旧）
-const QUARTER_OPTIONS: Array<{ value: string; label: string }> = (() => {
-  const list: Array<{ value: string; label: string }> = [];
-  for (let y = 2035; y >= 2020; y--) {
-    for (let q = 4; q >= 1; q--) {
-      list.push({ value: `${y}-Q${q}`, label: `${y} ${QUARTER_WORD[q]}` });
-    }
-  }
-  return list;
-})();
-
-/** 搜索筛选行：medium / quarter / sort，变更即写 URL（保留 q，重置 page） */
+/** 搜索筛选行：medium / 年份 / 季度 / sort，变更即写 URL（保留 q，重置 page）；
+ * 年份与季度两级联动，选项只来自有数据的季度（URL 参数仍为 quarter=YYYY-QN） */
 export function SearchFilters({
   medium,
   quarter,
   sort,
+  seasons,
 }: {
   medium?: string;
   quarter?: string;
   sort: string;
+  seasons: SeasonOptions;
 }) {
   const router = useRouter();
+
+  const selYear = quarter ? Number(quarter.split("-Q")[0]) : null;
+  const selQ = quarter ? Number(quarter.split("-Q")[1]) : null;
 
   function update(key: string, value: string) {
     const p = new URLSearchParams(window.location.search);
@@ -36,6 +32,12 @@ export function SearchFilters({
     else p.delete(key);
     router.push(`/search?${p.toString()}`);
   }
+
+  // 选中的年份无数据（伪造 URL 等）时补进选项，避免 select 显示空白
+  const years = selYear && !seasons.some((o) => o.year === selYear)
+    ? [{ year: selYear, quarters: selQ ? [selQ] : [] }, ...seasons]
+    : seasons;
+  const quarterChoices = years.find((o) => o.year === selYear)?.quarters ?? [];
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -48,11 +50,29 @@ export function SearchFilters({
         ))}
       </SelectShell>
 
-      <SelectShell label="季度" value={quarter ?? ""} onChange={(v) => update("quarter", v)}>
+      <SelectShell
+        label="年份"
+        value={selYear ? String(selYear) : ""}
+        onChange={() => update("quarter", "")}
+      >
+        <option value="">全部年份</option>
+        {years.map((o) => (
+          <option key={o.year} value={o.year}>
+            {o.year}
+          </option>
+        ))}
+      </SelectShell>
+
+      <SelectShell
+        label="季度"
+        value={selQ ? String(selQ) : ""}
+        disabled={!selYear}
+        onChange={(v) => update("quarter", v && selYear ? `${selYear}-Q${v}` : "")}
+      >
         <option value="">全部季度</option>
-        {QUARTER_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
+        {[...quarterChoices].sort((a, b) => a - b).map((q) => (
+          <option key={q} value={q}>
+            {QUARTER_WORD[q]}
           </option>
         ))}
       </SelectShell>
@@ -70,11 +90,13 @@ function SelectShell({
   label,
   value,
   onChange,
+  disabled,
   children,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -82,9 +104,10 @@ function SelectShell({
       <span className="sr-only">{label}</span>
       <select
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
-        className="h-9 appearance-none rounded-full border border-hairline bg-surface ps-3.5 pe-8 text-sm text-text-emphasis transition-colors duration-short ease-curve-a focus:border-primary-44 focus:outline-none motion-reduce:transition-none"
+        className="h-9 appearance-none rounded-full border border-hairline bg-surface ps-3.5 pe-8 text-sm text-text-emphasis transition-colors duration-short ease-curve-a focus:border-primary-44 focus:outline-none motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50"
       >
         {children}
       </select>

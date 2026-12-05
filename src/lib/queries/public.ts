@@ -326,11 +326,11 @@ export async function searchSubjects(params: SearchParams): Promise<SearchResult
     prisma.$queryRaw<Array<{ id: bigint }>>`
       SELECT id FROM subject
        WHERE data_status = 'published'
-         AND (name LIKE ${like} ESCAPE '\\' OR name_cn LIKE ${like} ESCAPE '\\')
+         AND (name LIKE ${like} ESCAPE '\\\\' OR name_cn LIKE ${like} ESCAPE '\\\\')
        LIMIT ${CANDIDATE_CAP}`,
     prisma.$queryRaw<Array<{ subject_id: bigint }>>`
       SELECT subject_id FROM subject_alias
-       WHERE alias LIKE ${like} ESCAPE '\\'
+       WHERE alias LIKE ${like} ESCAPE '\\\\'
        LIMIT ${CANDIDATE_CAP}`,
     prisma.$queryRaw<Array<{ id: bigint }>>`
       SELECT id FROM subject
@@ -438,10 +438,33 @@ export async function getSitemapEntries() {
   return { seasons, subjects, franchises, announcements };
 }
 
-// 辅助：从 URL 参数解析年份/季度
+// 辅助：从 URL 参数解析年份/季度（仅格式校验，年份放行 1990–2100；
+// 存在性由 getSeasonSchedule 查库判定，查不到 → 页面 notFound）
+export function isPlausibleQuarterYear(y: number): boolean {
+  return Number.isInteger(y) && y >= 1990 && y <= 2100;
+}
+
 export function parseQuarterParams(year: string, quarterSlug: string): { year: number; quarter: number } | null {
   const y = Number(year);
   const q = slugToQuarter(quarterSlug);
-  if (!Number.isInteger(y) || y < 2020 || y > 2035 || !q) return null;
+  if (!isPlausibleQuarterYear(y) || !q) return null;
   return { year: y, quarter: q };
 }
+
+/** 前台选择器选项：有 published 条目的季度，按新→旧聚合为「年份 → 季度数组」 */
+export type SeasonOption = { year: number; quarters: number[] };
+
+export const listSeasonOptions = cache(async (): Promise<SeasonOption[]> => {
+  const seasons = await prisma.season.findMany({
+    where: { subjects: { some: PUBLISHED } },
+    select: { year: true, quarter: true },
+    orderBy: [{ year: "desc" }, { quarter: "desc" }],
+  });
+  const byYear = new Map<number, number[]>();
+  for (const s of seasons) {
+    const arr = byYear.get(s.year);
+    if (arr) arr.push(s.quarter);
+    else byYear.set(s.year, [s.quarter]);
+  }
+  return [...byYear.entries()].map(([year, quarters]) => ({ year, quarters }));
+});

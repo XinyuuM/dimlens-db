@@ -3,22 +3,39 @@
 import { useRouter } from "next/navigation";
 import { quarterToSlug } from "@/lib/format";
 
-const QUARTERS = [
-  { q: 1, label: "冬" },
-  { q: 2, label: "春" },
-  { q: 3, label: "夏" },
-  { q: 4, label: "秋" },
-];
+const QUARTER_LABEL = ["", "冬", "春", "夏", "秋"];
 
-/** 季度选择器：年份下拉（2020–2035）+ 四季 pill，切换即导航 */
-export function SeasonPicker({ year, quarter }: { year: number; quarter: number }) {
+export type SeasonOptions = Array<{ year: number; quarters: number[] }>;
+
+/** 季度选择器：年份下拉只列有数据的年份，pill 只渲染该年实际存在的季度；切换即导航 */
+export function SeasonPicker({
+  year,
+  quarter,
+  options,
+}: {
+  year: number;
+  quarter: number;
+  options: SeasonOptions;
+}) {
   const router = useRouter();
 
-  const years = Array.from({ length: 2035 - 2020 + 1 }, (_, i) => 2020 + i);
-
+  // 目标年份存在该季度就去该季度；否则落到该年最新有数据的季度，避免切年份进空页
   function navigate(y: number, q: number) {
-    router.push(`/schedule/${y}/${quarterToSlug(q)}`);
+    const opt = years.find((o) => o.year === y);
+    const target = opt ? (opt.quarters.includes(q) ? q : Math.max(...opt.quarters)) : q;
+    router.push(`/schedule/${y}/${quarterToSlug(target)}`);
   }
+
+  // 直接访问了无数据年份时补进选项，避免 select 显示空白
+  const years = options.some((o) => o.year === year)
+    ? options
+    : [{ year, quarters: [quarter] }, ...options];
+
+  // 当前年份可选季度（pill 按冬春夏秋排序）；当前季度无数据时补上以保持高亮
+  const yearQuarters = years.find((o) => o.year === year)!.quarters;
+  const quarters = yearQuarters.includes(quarter)
+    ? [...yearQuarters].sort((a, b) => a - b)
+    : [...yearQuarters, quarter].sort((a, b) => a - b);
 
   return (
     <div className="flex items-center gap-2">
@@ -29,9 +46,9 @@ export function SeasonPicker({ year, quarter }: { year: number; quarter: number 
           aria-label="选择年份"
           className="h-9 appearance-none rounded-full border border-hairline bg-surface ps-3.5 pe-8 text-sm text-text-emphasis transition-colors duration-short ease-curve-a focus:border-primary-44 focus:outline-none motion-reduce:transition-none"
         >
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}
+          {years.map((o) => (
+            <option key={o.year} value={o.year}>
+              {o.year}
             </option>
           ))}
         </select>
@@ -47,19 +64,19 @@ export function SeasonPicker({ year, quarter }: { year: number; quarter: number 
         </svg>
       </div>
       <div className="flex gap-1">
-        {QUARTERS.map((item) => (
+        {quarters.map((q) => (
           <button
-            key={item.q}
+            key={q}
             type="button"
-            onClick={() => navigate(year, item.q)}
-            aria-current={item.q === quarter ? "true" : undefined}
+            onClick={() => navigate(year, q)}
+            aria-current={q === quarter ? "true" : undefined}
             className={`h-9 rounded-full px-3.5 text-sm transition-colors duration-short ease-curve-a motion-reduce:transition-none ${
-              item.q === quarter
+              q === quarter
                 ? "bg-primary-100 font-medium text-secondary-100"
                 : "text-text-secondary hover:bg-primary-4 hover:text-text-emphasis"
             }`}
           >
-            {item.label}
+            {QUARTER_LABEL[q]}
           </button>
         ))}
       </div>
