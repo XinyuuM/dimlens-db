@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getFranchiseDetail } from "@/lib/queries/public";
 import { CoverImage } from "@/components/cover-image";
+import { HeroMedia } from "@/components/hero-media";
 import { ScoreChip, EmptyState } from "@/components/ui";
 import { ENTRY_TYPE_LABEL, formatDateDash, formatScore } from "@/lib/format";
 
@@ -51,10 +52,7 @@ export default async function FranchisePage({ params, searchParams }: Props) {
       {/* 封面区 */}
       {coverSrc && (
         <div className="container-media">
-          <div className="relative h-[280px] max-md:h-[200px]">
-            <CoverImage src={coverSrc} alt={franchise.name} sizes="100vw" priority />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-[var(--oai-bg-primary)] to-transparent" />
-          </div>
+          <HeroMedia src={coverSrc} alt={franchise.name} className="h-[200px] md:h-[280px]" />
         </div>
       )}
 

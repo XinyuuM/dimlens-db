@@ -16,7 +16,7 @@ import {
 } from "@/components/detail-sections";
 import { PvPlayer, type PvItem } from "@/components/pv-player";
 import { EpisodeTable } from "@/components/episode-table";
-import { CoverImage } from "@/components/cover-image";
+import { HeroMedia } from "@/components/hero-media";
 import { Badge, SectionTitle } from "@/components/ui";
 import { MEDIUM_LABEL, formatAirMeta, formatAirTimeLabel, WEEKDAY_CN } from "@/lib/format";
 
@@ -82,16 +82,13 @@ export default async function SubjectPage({ params }: Props) {
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* 1 · 头图区（媒体区 ≤1728px，底部渐隐） */}
+      {/* 1 · 头图区（媒体区 ≤1728px；竖版封面用模糊背板 + 居中海报卡） */}
       <div className="container-media">
-        <div className="relative h-[320px] max-md:h-[240px] md:h-[400px]">
-          {heroSrc ? (
-            <CoverImage src={heroSrc} alt={title} sizes="100vw" priority />
-          ) : (
-            <div className="h-full w-full bg-surface-tertiary" />
-          )}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-[var(--oai-bg-primary)] to-transparent" />
-        </div>
+        {heroSrc ? (
+          <HeroMedia src={heroSrc} alt={title} />
+        ) : (
+          <div className="h-[240px] w-full bg-surface-tertiary md:h-[400px]" />
+        )}
       </div>
 
       <div className="container-gutter">
