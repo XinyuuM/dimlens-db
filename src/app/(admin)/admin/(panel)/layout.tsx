@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LensIcon } from "@/components/icons";
 import AdminNav from "./admin-nav";
@@ -27,7 +28,10 @@ export default function AdminPanelLayout({
               DimLens 后台
             </span>
           </div>
-          <AdminNav />
+          {/* usePathname 依赖运行时 URL，预渲染期间先流式跳过（cacheComponents 要求） */}
+          <Suspense fallback={<div className="h-8 w-40 animate-pulse rounded-full bg-neutral-100" />}>
+            <AdminNav />
+          </Suspense>
           <form action={logoutAction} className="ml-auto">
             <button
               type="submit"

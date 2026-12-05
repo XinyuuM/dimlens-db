@@ -33,7 +33,7 @@ export default function AdminImportPage() {
       <header>
         <h1 className="text-xl font-extrabold text-neutral-900">导入批次</h1>
         <p className="mt-0.5 text-sm text-neutral-500">
-          先创建空批次，AI 客户端按 batch_id 写入 import_staging；校验入库与批次详情在 M2 提供
+          创建空批次后，在批次详情上传收集表（xlsx / CSV），自动解析校验写入 import_staging；点击批次 ID 查看详情与回滚
         </p>
       </header>
 

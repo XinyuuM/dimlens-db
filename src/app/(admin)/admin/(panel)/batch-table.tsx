@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { formatDateTime } from "@/lib/format";
 import type { BatchRow } from "@/lib/admin-queries";
 
-const STATUS_LABEL: Record<string, string> = {
+export const BATCH_STATUS_LABEL: Record<string, string> = {
   created: "已创建",
   staged: "已暂存",
   validating: "校验中",
@@ -11,7 +12,7 @@ const STATUS_LABEL: Record<string, string> = {
   rolled_back: "已回滚",
 };
 
-const STATUS_CLASS: Record<string, string> = {
+export const BATCH_STATUS_CLASS: Record<string, string> = {
   created: "bg-neutral-100 text-neutral-600",
   staged: "bg-blue-50 text-blue-700",
   validating: "bg-amber-50 text-amber-700",
@@ -21,7 +22,7 @@ const STATUS_CLASS: Record<string, string> = {
   rolled_back: "bg-neutral-100 text-neutral-500",
 };
 
-const SOURCE_LABEL: Record<string, string> = {
+export const SOURCE_LABEL: Record<string, string> = {
   ai: "AI",
   manual: "手工",
   mixed: "混合",
@@ -49,6 +50,7 @@ export default function BatchTable({ rows }: { rows: BatchRow[] }) {
             <th className="px-4 py-2.5 font-medium">行数（成功/跳过/失败）</th>
             <th className="px-4 py-2.5 font-medium">操作人</th>
             <th className="px-4 py-2.5 font-medium">创建时间</th>
+            <th className="px-4 py-2.5 font-medium">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -58,7 +60,12 @@ export default function BatchTable({ rows }: { rows: BatchRow[] }) {
               className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
             >
               <td className="px-4 py-2.5 font-mono text-xs text-neutral-500">
-                #{b.id}
+                <Link
+                  href={`/admin/import/${b.id}`}
+                  className="hover:text-neutral-900 hover:underline"
+                >
+                  #{b.id}
+                </Link>
               </td>
               <td className="px-4 py-2.5 text-neutral-900">
                 {b.seasonLabel ?? "—"}
@@ -72,10 +79,10 @@ export default function BatchTable({ rows }: { rows: BatchRow[] }) {
               <td className="px-4 py-2.5">
                 <span
                   className={`inline-block rounded-full px-2 py-0.5 text-xs ${
-                    STATUS_CLASS[b.status] ?? "bg-neutral-100 text-neutral-600"
+                    BATCH_STATUS_CLASS[b.status] ?? "bg-neutral-100 text-neutral-600"
                   }`}
                 >
-                  {STATUS_LABEL[b.status] ?? b.status}
+                  {BATCH_STATUS_LABEL[b.status] ?? b.status}
                 </span>
               </td>
               <td className="px-4 py-2.5 text-neutral-600">
@@ -89,6 +96,14 @@ export default function BatchTable({ rows }: { rows: BatchRow[] }) {
               </td>
               <td className="px-4 py-2.5 text-neutral-500">
                 {formatDateTime(new Date(b.createdAt))}
+              </td>
+              <td className="px-4 py-2.5">
+                <Link
+                  href={`/admin/import/${b.id}`}
+                  className="text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:underline"
+                >
+                  详情
+                </Link>
               </td>
             </tr>
           ))}
