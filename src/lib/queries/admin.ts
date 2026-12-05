@@ -280,7 +280,7 @@ export function listUploaders() {
 
 // ---- 同步状态（§8.11）----
 
-const SYNC_JOBS = ["bangumi_rating", "calendar", "bilibili_pv"] as const;
+const SYNC_JOBS = ["bangumi_rating", "bangumi_info", "calendar", "bilibili_pv"] as const;
 
 export async function listSyncLogs(job?: string) {
   const where: Prisma.SyncLogWhereInput = {};

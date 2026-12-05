@@ -5,6 +5,7 @@ import { listSyncLogs } from "@/lib/queries/admin";
 const JOB_TABS = [
   { key: "all", label: "全部" },
   { key: "bangumi_rating", label: "评分同步" },
+  { key: "bangumi_info", label: "信息同步" },
   { key: "calendar", label: "日历同步" },
   { key: "bilibili_pv", label: "PV 抓取" },
 ];
@@ -24,6 +25,7 @@ function fmt(d: Date | null): string {
 
 const JOB_LABEL: Record<string, string> = {
   bangumi_rating: "评分同步",
+  bangumi_info: "信息同步",
   calendar: "日历同步",
   bilibili_pv: "PV 抓取",
 };

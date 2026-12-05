@@ -10,6 +10,7 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/migrate.mjs --seed",
     "sync:rating": "node --use-env-proxy scripts/sync-bangumi-rating.mjs",
+    "sync:info": "node --use-env-proxy scripts/sync-bangumi-info.mjs",
     "sync:pv": "node scripts/sync-bilibili-pv.mjs"
   },
   "dependencies": {
