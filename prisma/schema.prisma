@@ -1,0 +1,603 @@
+// DimLens Prisma Schema
+// 与 db/migrations/001_init.sql 保持一致；FULLTEXT 索引仅存在于 SQL 迁移中，Prisma 不表达。
+// 目标库：MariaDB 10.11+ / MySQL 8.0+，utf8mb4 / utf8mb4_unicode_ci
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ============ 枚举 ============
+
+enum SubjectMedium {
+  tv
+  movie
+  ova
+  ona
+  special
+  other
+}
+
+enum SubjectDataStatus {
+  draft
+  reviewing
+  published
+  hidden
+}
+
+enum AliasSource {
+  bangumi
+  ai
+  manual
+  import
+}
+
+enum EpisodeType {
+  main
+  sp
+  op
+  ed
+}
+
+enum ExternalEntityType {
+  subject
+  person
+  character
+  episode
+}
+
+enum PersonType {
+  person
+  company
+}
+
+enum CharacterRole {
+  main
+  support
+  background
+}
+
+enum RelationGroup {
+  MAIN
+  BRANCH
+  ADAPTATION
+  OTHER
+}
+
+enum RelationSource {
+  bangumi
+  manual
+  import
+}
+
+enum FranchiseSource {
+  auto
+  manual
+}
+
+enum FranchiseEntryType {
+  tv
+  movie
+  ova
+  ona
+  special
+  spinoff
+}
+
+enum PvType {
+  pv
+  teaser
+  cm
+  ncop
+  nced
+  interview
+  special
+  other
+}
+
+enum PvSource {
+  bilibili
+  youtube
+}
+
+enum PvStatus {
+  candidate
+  confirmed
+  rejected
+}
+
+enum PvMatchedBy {
+  auto
+  manual
+}
+
+enum ImportSource {
+  ai
+  manual
+  mixed
+}
+
+enum ImportBatchStatus {
+  created
+  staged
+  validating
+  reviewing
+  imported
+  failed
+  rolled_back
+}
+
+enum ImportRowStatus {
+  pending
+  valid
+  invalid
+  imported
+  skipped
+}
+
+enum OverrideEntityType {
+  subject
+  person
+  character
+  franchise
+}
+
+enum ChangeAction {
+  create
+  update
+  delete
+  lock
+  promote
+  rollback
+}
+
+enum SyncStatus {
+  running
+  success
+  failed
+}
+
+// ============ 基础资料 ============
+
+model Season {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  year      Int      @db.UnsignedSmallInt
+  quarter   Int      @db.UnsignedTinyInt
+  label     String   @db.VarChar(16)
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  subjects      Subject[]
+  importBatches ImportBatch[]
+
+  @@unique([year, quarter], map: "uk_season_year_quarter")
+  @@map("season")
+}
+
+model Subject {
+  id            BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  slug          String          @unique(map: "uk_subject_slug") @db.VarChar(191)
+  medium        SubjectMedium   @default(tv)
+  name          String          @db.VarChar(255)
+  nameCn        String?         @map("name_cn") @db.VarChar(255)
+  summary       String?         @db.Text
+  date          DateTime?       @db.Date
+  platform      String?         @db.VarChar(64)
+  eps           Int?            @db.UnsignedSmallInt
+  totalEpisodes Int?            @map("total_episodes") @db.UnsignedSmallInt
+  images        Json?
+  coverUrl      String?         @map("cover_url") @db.VarChar(512)
+  heroUrl       String?         @map("hero_url") @db.VarChar(512)
+  ratingScore   Decimal?        @map("rating_score") @db.Decimal(3,1)
+  ratingTotal   Int             @default(0) @map("rating_total") @db.UnsignedInt
+  ratingRank    Int?            @map("rating_rank") @db.UnsignedInt
+  ratingCount   Json?           @map("rating_count")
+  collection    Json?
+  seasonId      BigInt?         @map("season_id") @db.UnsignedBigInt
+  airWeekday    Int?            @map("air_weekday") @db.UnsignedTinyInt
+  airTime       DateTime?       @map("air_time") @db.Time(0)
+  airTimezone   String          @default("Asia/Tokyo") @map("air_timezone") @db.VarChar(32)
+  nsfw          Boolean         @default(false)
+  dataStatus    SubjectDataStatus @default(draft) @map("data_status")
+  syncedAt      DateTime?       @map("synced_at") @db.DateTime(3)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+
+  season            Season?            @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  aliases           SubjectAlias[]
+  infoboxes         SubjectInfobox[]
+  tags              SubjectTag[]
+  episodes          Episode[]
+  subjectPersons    SubjectPerson[]
+  subjectCharacters SubjectCharacter[]
+  characterActors   CharacterActor[]
+  relationsFrom     SubjectRelation[] @relation("SubjectRelationsFrom")
+  relationsTo       SubjectRelation[] @relation("SubjectRelationsTo")
+  franchiseMembers  FranchiseSubject[]
+  franchisesAsCover Franchise[]
+  pvs               Pv[]
+  ratingSnapshots   RatingSnapshot[]
+
+  @@index([seasonId], map: "idx_subject_season")
+  @@index([airWeekday], map: "idx_subject_weekday")
+  @@index([date], map: "idx_subject_date")
+  @@index([ratingScore], map: "idx_subject_rating")
+  @@map("subject")
+}
+
+model SubjectAlias {
+  id        BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId BigInt      @map("subject_id") @db.UnsignedBigInt
+  alias     String      @db.VarChar(191)
+  lang      String?     @db.VarChar(16)
+  source    AliasSource @default(manual)
+  createdAt DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, alias], map: "uk_alias_subject")
+  @@index([alias], map: "idx_alias_text")
+  @@map("subject_alias")
+}
+
+model SubjectInfobox {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId BigInt   @map("subject_id") @db.UnsignedBigInt
+  key       String   @db.VarChar(191)
+  value     Json?
+  sort      Int      @default(0)
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, key], map: "uk_infobox_subject_key")
+  @@map("subject_infobox")
+}
+
+model SubjectTag {
+  id        BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId BigInt @map("subject_id") @db.UnsignedBigInt
+  name      String @db.VarChar(64)
+  count     Int    @default(0) @db.UnsignedInt
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, name], map: "uk_tag_subject_name")
+  @@index([name], map: "idx_tag_name")
+  @@map("subject_tag")
+}
+
+model Episode {
+  id          BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId   BigInt     @map("subject_id") @db.UnsignedBigInt
+  type        EpisodeType @default(main)
+  sort        Decimal    @db.Decimal(6,1)
+  ep          Decimal?   @db.Decimal(6,1)
+  name        String?    @db.VarChar(255)
+  nameCn      String?    @map("name_cn") @db.VarChar(255)
+  airdate     DateTime?  @db.Date
+  duration    Int?       @db.UnsignedInt
+  description String?    @db.Text
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  pvs     Pv[]
+
+  @@unique([subjectId, type, sort], map: "uk_episode_sort")
+  @@map("episode")
+}
+
+model ExternalIdMap {
+  id         BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  entityType ExternalEntityType @map("entity_type")
+  entityId   BigInt            @map("entity_id") @db.UnsignedBigInt
+  source     String            @db.VarChar(32)
+  externalId String            @map("external_id") @db.VarChar(64)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([source, entityType, externalId], map: "uk_external")
+  @@index([entityType, entityId], map: "idx_entity")
+  @@map("external_id_map")
+}
+
+// ============ 人物与角色 ============
+
+model Person {
+  id        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String    @db.VarChar(255)
+  type      PersonType @default(person)
+  career    Json?
+  images    Json?
+  summary   String?   @db.Text
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  subjectPersons SubjectPerson[]
+  characterActors CharacterActor[]
+
+  @@index([name], map: "idx_person_name")
+  @@map("person")
+}
+
+model SubjectPerson {
+  id        BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId BigInt  @map("subject_id") @db.UnsignedBigInt
+  personId  BigInt  @map("person_id") @db.UnsignedBigInt
+  relation  String  @db.VarChar(64)
+  eps       Json?
+  sort      Int     @default(0)
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  person  Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, personId, relation], map: "uk_subject_person")
+  @@index([personId], map: "idx_person")
+  @@map("subject_person")
+}
+
+model Character {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(255)
+  images    Json?
+  summary   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  subjectCharacters SubjectCharacter[]
+  characterActors   CharacterActor[]
+
+  @@index([name], map: "idx_character_name")
+  @@map("character")
+}
+
+model SubjectCharacter {
+  id          BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId   BigInt        @map("subject_id") @db.UnsignedBigInt
+  characterId BigInt        @map("character_id") @db.UnsignedBigInt
+  role        CharacterRole @default(support)
+  sort        Int           @default(0)
+
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, characterId], map: "uk_subject_character")
+  @@index([characterId], map: "idx_character")
+  @@map("subject_character")
+}
+
+model CharacterActor {
+  id          BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  characterId BigInt @map("character_id") @db.UnsignedBigInt
+  personId    BigInt @map("person_id") @db.UnsignedBigInt
+  subjectId   BigInt @map("subject_id") @db.UnsignedBigInt
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  person    Person    @relation(fields: [personId], references: [id], onDelete: Cascade)
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, personId, subjectId], map: "uk_actor")
+  @@index([personId], map: "idx_person")
+  @@map("character_actor")
+}
+
+// ============ 关系、系列与 PV ============
+
+model SubjectRelation {
+  id               BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId        BigInt         @map("subject_id") @db.UnsignedBigInt
+  relatedSubjectId BigInt         @map("related_subject_id") @db.UnsignedBigInt
+  relation         String         @db.VarChar(64)
+  relationGroup    RelationGroup  @default(OTHER) @map("relation_group")
+  source           RelationSource @default(bangumi)
+  sort             Int            @default(0)
+
+  subject        Subject @relation("SubjectRelationsFrom", fields: [subjectId], references: [id], onDelete: Cascade)
+  relatedSubject Subject @relation("SubjectRelationsTo", fields: [relatedSubjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, relatedSubjectId, relation], map: "uk_relation")
+  @@index([relatedSubjectId], map: "idx_related")
+  @@map("subject_relation")
+}
+
+model Franchise {
+  id             BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  slug           String         @unique(map: "uk_franchise_slug") @db.VarChar(191)
+  name           String         @db.VarChar(255)
+  description    String?        @db.Text
+  coverSubjectId BigInt?        @map("cover_subject_id") @db.UnsignedBigInt
+  source         FranchiseSource @default(auto)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
+
+  coverSubject    Subject?           @relation(fields: [coverSubjectId], references: [id], onDelete: SetNull)
+  franchiseMembers FranchiseSubject[]
+
+  @@map("franchise")
+}
+
+model FranchiseSubject {
+  id            BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  franchiseId   BigInt             @map("franchise_id") @db.UnsignedBigInt
+  subjectId     BigInt             @map("subject_id") @db.UnsignedBigInt
+  seasonNo      Int?               @map("season_no") @db.UnsignedSmallInt
+  partNo        Int                @default(1) @map("part_no") @db.UnsignedSmallInt
+  entryType     FranchiseEntryType @default(tv) @map("entry_type")
+  timelineOrder Int                @default(0) @map("timeline_order")
+  releaseOrder  Int                @default(0) @map("release_order")
+  isMain        Boolean            @default(true) @map("is_main")
+
+  franchise Franchise @relation(fields: [franchiseId], references: [id], onDelete: Cascade)
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([franchiseId, subjectId], map: "uk_franchise_subject")
+  @@index([subjectId], map: "idx_fs_subject")
+  @@map("franchise_subject")
+}
+
+model Pv {
+  id           BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId    BigInt       @map("subject_id") @db.UnsignedBigInt
+  title        String       @db.VarChar(255)
+  type         PvType       @default(pv)
+  sequenceNo   Int?         @map("sequence_no") @db.UnsignedSmallInt
+  label        String?      @db.VarChar(64)
+  version      String?      @db.VarChar(32)
+  episodeId    BigInt?      @map("episode_id") @db.UnsignedBigInt
+  source       PvSource     @default(bilibili)
+  videoId      String       @map("video_id") @db.VarChar(64)
+  url          String?      @db.VarChar(512)
+  uploaderMid  BigInt?      @map("uploader_mid") @db.UnsignedBigInt
+  uploaderName String?      @map("uploader_name") @db.VarChar(128)
+  lang         String?      @db.VarChar(16)
+  status       PvStatus     @default(candidate)
+  matchedBy    PvMatchedBy  @default(auto) @map("matched_by")
+  matchScore   Decimal?     @map("match_score") @db.Decimal(4,3)
+  matchKey     String?      @map("match_key") @db.VarChar(191)
+  isPrimary    Boolean      @default(false) @map("is_primary")
+  publishedAt  DateTime?    @map("published_at") @db.DateTime(0)
+  duration     Int?         @db.UnsignedInt
+  sort         Int          @default(0)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+
+  subject Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  episode Episode? @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+
+  @@unique([subjectId, source, videoId], map: "uk_pv_video")
+  @@index([subjectId, type, sort], map: "idx_pv_subject_type")
+  @@index([subjectId, status], map: "idx_pv_subject_status")
+  @@index([episodeId], map: "idx_pv_episode")
+  @@map("pv")
+}
+
+model BilibiliUploader {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  mid          BigInt    @unique(map: "uk_uploader_mid") @db.UnsignedBigInt
+  name         String?   @db.VarChar(128)
+  enabled      Boolean   @default(true)
+  lastBvid     String?   @map("last_bvid") @db.VarChar(32)
+  lastPubdate  DateTime? @map("last_pubdate") @db.DateTime(0)
+  lastSyncedAt DateTime? @map("last_synced_at") @db.DateTime(0)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@map("bilibili_uploader")
+}
+
+// ============ 导入与运维 ============
+
+model ImportBatch {
+  id          BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  seasonId    BigInt?            @map("season_id") @db.UnsignedBigInt
+  filename    String?            @db.VarChar(255)
+  source      ImportSource       @default(ai)
+  status      ImportBatchStatus  @default(created)
+  totalRows   Int                @default(0) @map("total_rows") @db.UnsignedInt
+  successRows Int                @default(0) @map("success_rows") @db.UnsignedInt
+  skippedRows Int                @default(0) @map("skipped_rows") @db.UnsignedInt
+  failedRows  Int                @default(0) @map("failed_rows") @db.UnsignedInt
+  stats       Json?
+  operator    String?            @db.VarChar(64)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  finishedAt  DateTime?          @map("finished_at") @db.DateTime(0)
+
+  season      Season?        @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  stagingRows ImportStaging[]
+
+  @@index([seasonId], map: "idx_batch_season")
+  @@index([status], map: "idx_batch_status")
+  @@map("import_batch")
+}
+
+model ImportStaging {
+  id         BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  batchId    BigInt          @map("batch_id") @db.UnsignedBigInt
+  rowNo      Int             @map("row_no") @db.UnsignedInt
+  rawRow     Json            @map("raw_row")
+  normalized Json?
+  status     ImportRowStatus @default(pending)
+  subjectId  BigInt?         @map("subject_id") @db.UnsignedBigInt
+  matchScore Decimal?        @map("match_score") @db.Decimal(4,3)
+  matchNote  String?         @map("match_note") @db.VarChar(255)
+  errors     Json?
+  createdAt  DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowNo], map: "uk_staging_row")
+  @@index([status], map: "idx_staging_status")
+  @@index([subjectId], map: "idx_staging_subject")
+  @@map("import_staging")
+}
+
+model RawImport {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  source     String   @db.VarChar(32)
+  externalId String?  @map("external_id") @db.VarChar(64)
+  payload    Json
+  fetchedAt  DateTime @default(now()) @map("fetched_at") @db.DateTime(3)
+
+  @@index([source, externalId], map: "idx_raw_source")
+  @@index([fetchedAt], map: "idx_raw_time")
+  @@map("raw_import")
+}
+
+model RatingSnapshot {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  subjectId   BigInt   @map("subject_id") @db.UnsignedBigInt
+  score       Decimal? @db.Decimal(3,1)
+  total       Int      @default(0) @db.UnsignedInt
+  count       Json?
+  collectedAt DateTime @default(now()) @map("collected_at") @db.DateTime(3)
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId, collectedAt], map: "idx_rating_subject_time")
+  @@map("rating_snapshot")
+}
+
+model FieldOverride {
+  id         BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  entityType OverrideEntityType  @map("entity_type")
+  entityId   BigInt              @map("entity_id") @db.UnsignedBigInt
+  fieldName  String              @map("field_name") @db.VarChar(64)
+  value      Json?
+  isLocked   Boolean             @default(true) @map("is_locked")
+  operator   String?             @db.VarChar(64)
+  updatedAt  DateTime            @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([entityType, entityId, fieldName], map: "uk_override_field")
+  @@map("field_override")
+}
+
+model ChangeLog {
+  id         BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  entityType String       @map("entity_type") @db.VarChar(32)
+  entityId   BigInt       @map("entity_id") @db.UnsignedBigInt
+  action     ChangeAction
+  diff       Json?
+  batchId    BigInt?      @map("batch_id") @db.UnsignedBigInt
+  operator   String?      @db.VarChar(64)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([entityType, entityId], map: "idx_change_entity")
+  @@index([batchId], map: "idx_change_batch")
+  @@index([createdAt], map: "idx_change_time")
+  @@map("change_log")
+}
+
+model SyncLog {
+  id         BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  jobName    String      @map("job_name") @db.VarChar(64)
+  targetType String?     @map("target_type") @db.VarChar(32)
+  targetId   BigInt?     @map("target_id") @db.UnsignedBigInt
+  status     SyncStatus  @default(running)
+  message    String?     @db.Text
+  startedAt  DateTime    @default(now()) @map("started_at") @db.DateTime(3)
+  finishedAt DateTime?   @map("finished_at") @db.DateTime(0)
+
+  @@index([jobName, startedAt], map: "idx_sync_job_time")
+  @@map("sync_log")
+}
