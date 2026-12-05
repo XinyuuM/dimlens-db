@@ -100,6 +100,17 @@ export function formatDate(date: Date | null | undefined): string | null {
   return `${y}-${m}-${d}`;
 }
 
+/** DATETIME 列 → YYYY-MM-DD HH:mm（服务器本地时区，后台展示用） */
+export function formatDateTime(date: Date | null | undefined): string | null {
+  if (!date) return null;
+  const y = date.getFullYear();
+  const mo = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  const h = String(date.getHours()).padStart(2, "0");
+  const mi = String(date.getMinutes()).padStart(2, "0");
+  return `${y}-${mo}-${d} ${h}:${mi}`;
+}
+
 /** TIME 列转 wall-clock 时分（Prisma 以 1970-01-01 UTC 承载） */
 function timeParts(t: Date): { h: number; m: number } {
   if (t.getUTCFullYear() === 1970 && t.getUTCMonth() === 0 && t.getUTCDate() === 1) {
