@@ -1,0 +1,181 @@
+"use client";
+
+// 公告编辑器（§8.10）：标题 / slug（自动建议）/ 正文 + 实时预览（debounce 450ms）+ 操作排
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import {
+  deleteAnnouncementAction,
+  previewAnnouncementAction,
+  saveAnnouncementAction,
+  setAnnouncementStatusAction,
+} from "./actions";
+import { ConfirmSubmit } from "@/components/confirm-submit";
+import { btnGhost, btnPrimary, FormField, inputCls, textareaCls } from "@/components/admin-ui";
+
+type Msg = { ok: boolean; message: string; fieldErrors?: Record<string, string> } | null;
+
+export function AnnouncementEditor({
+  announcementId, // "" = 新建
+  title,
+  slug,
+  contentMd,
+  status,
+  publishedAt,
+}: {
+  announcementId: string;
+  title: string;
+  slug: string;
+  contentMd: string;
+  status: string;
+  publishedAt: string | null;
+}) {
+  const [saveState, saveAction, savePending] = useActionState(
+    async (prev: Msg, fd: FormData) => {
+      const res = await saveAnnouncementAction(null, fd); // 成功时 Action 内 redirect
+      return res.ok ? { ok: true, message: res.data } : { ok: false, message: res.message, fieldErrors: res.fieldErrors };
+    },
+    null,
+  );
+  const [statusState, statusAction, statusPending] = useActionState(
+    async (prev: Msg, fd: FormData) => {
+      const res = await setAnnouncementStatusAction(null, fd);
+      return res.ok ? { ok: true, message: res.data } : { ok: false, message: res.message };
+    },
+    null,
+  );
+  const [delState, delAction, delPending] = useActionState(
+    async (prev: Msg, fd: FormData) => {
+      const res = await deleteAnnouncementAction(null, fd); // 成功时 Action 内 redirect
+      return res.ok ? { ok: true, message: res.data } : { ok: false, message: res.message };
+    },
+    null,
+  );
+
+  // 实时预览：450ms debounce 调 server action（与前台共用 renderMarkdown 管线）
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [isPreviewing, startPreview] = useTransition();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  const onDraftChange = (value: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      startPreview(async () => {
+        const { html } = await previewAnnouncementAction(value);
+        setPreviewHtml(html);
+      });
+    }, 450);
+  };
+
+  const feedback = statusState ?? saveState; // 发布 / 撤回结果优先展示
+  const slugValue = slug;
+  const suggested = title
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 96);
+
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+      {/* 编辑区（表单 + 操作排同属一个网格单元） */}
+      <div className="space-y-4">
+      <form id="ann-edit-form" action={saveAction} className="space-y-4">
+        <input type="hidden" name="announcementId" value={announcementId} />
+        <FormField label="标题 *" htmlFor="ann-title" error={saveState && !saveState.ok ? saveState.fieldErrors?.title : undefined}>
+          <input id="ann-title" name="title" defaultValue={title} required maxLength={191} className={inputCls} />
+        </FormField>
+        <FormField
+          label="slug *"
+          htmlFor="ann-slug"
+          hint={suggested && !slugValue ? `建议：${suggested}` : "公开页 /announcements/{slug}"}
+          error={saveState && !saveState.ok ? saveState.fieldErrors?.slug : undefined}
+        >
+          <input
+            id="ann-slug"
+            name="slug"
+            defaultValue={slugValue || undefined}
+            required
+            maxLength={191}
+            className={`${inputCls} font-mono`}
+            placeholder={suggested || "announcement-slug"}
+          />
+        </FormField>
+        <FormField
+          label="正文（Markdown）"
+          htmlFor="ann-content"
+          error={saveState && !saveState.ok ? saveState.fieldErrors?.contentMd : undefined}
+        >
+          <textarea
+            id="ann-content"
+            name="contentMd"
+            defaultValue={contentMd}
+            onChange={(e) => onDraftChange(e.target.value)}
+            rows={16}
+            className={`${textareaCls} min-h-64 font-mono`}
+          />
+        </FormField>
+
+      </form>
+
+      {/* 操作排：保存 / 发布撤回 / 删除各自独立表单（ConfirmSubmit 靠 requestSubmit 触发所在表单默认 action，
+          因此删除不能与保存共处一个 form，否则会误触保存） */}
+      <div className="flex flex-wrap items-center gap-3 border-t border-hairline pt-4">
+        <button type="submit" form="ann-edit-form" disabled={savePending} className={announcementId ? btnGhost : btnPrimary}>
+          {savePending ? "保存中…" : "保存"}
+        </button>
+        {announcementId && (
+          <form action={statusAction} className="contents">
+            <input type="hidden" name="announcementId" value={announcementId} />
+            {status === "published" ? (
+              <button type="submit" name="status" value="draft" disabled={statusPending} className={btnGhost}>
+                {statusPending ? "处理中…" : "撤回为草稿"}
+              </button>
+            ) : (
+              <button type="submit" name="status" value="published" disabled={statusPending} className={btnPrimary}>
+                {statusPending ? "发布中…" : "发布"}
+              </button>
+            )}
+          </form>
+        )}
+        {announcementId && (
+          <form action={delAction}>
+            <input type="hidden" name="announcementId" value={announcementId} />
+            <ConfirmSubmit
+              label="删除公告"
+              title="确认删除该公告？"
+              message="物理删除，不可撤销；前台对应页面将 404。"
+              pending={delPending}
+            />
+          </form>
+        )}
+        <span className="text-xs text-text-tertiary">
+          状态：{status === "published" ? "已发布" : "草稿"}
+          {publishedAt ? ` · 发布于 ${publishedAt}` : ""}
+        </span>
+        {feedback && (
+          <p className={`text-sm ${feedback.ok ? "text-[#3a843f] dark:text-hue-lime" : "text-hue-red"}`}>{feedback.message}</p>
+        )}
+        {delState && !delState.ok && <p className="text-sm text-hue-red">{delState.message}</p>}
+      </div>
+      </div>
+
+      {/* 预览区（桌面双栏右列，移动端在下） */}
+      <section className="rounded-md border border-hairline bg-surface" aria-label="预览">
+        <header className="flex items-center justify-between border-b border-hairline px-4 py-2.5">
+          <span className="text-xs font-medium text-text-secondary">实时预览</span>
+          {isPreviewing && <span className="text-xs text-text-tertiary">渲染中…</span>}
+        </header>
+        <div
+          className="md-body max-h-[36rem] overflow-y-auto px-4 py-3"
+          // 预览 HTML 来自站内 renderMarkdown（净化后），非用户直注
+          dangerouslySetInnerHTML={{ __html: previewHtml }}
+        />
+      </section>
+    </div>
+  );
+}

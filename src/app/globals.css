@@ -1,0 +1,187 @@
+@import "tailwindcss";
+@import "./openai-tokens.css";
+
+/* DimLens 站点字体：Inter + Noto Sans SC（不使用 OpenAI Sans 专有字体）
+   字体变量由根布局 next/font 注入（--font-inter / --font-noto-sc） */
+@theme {
+  --font-sans: var(--font-inter), var(--font-noto-sc), ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+
+  /* 语义别名：text-text(-secondary/-tertiary/-emphasis) 等效 ink 系列 */
+  --color-text: var(--oai-text);
+  --color-text-emphasis: var(--oai-text-emphasis);
+  --color-text-secondary: var(--oai-text-secondary);
+  --color-text-tertiary: var(--oai-text-tertiary);
+}
+
+/* ---------- 基础 ---------- */
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--oai-background);
+  color: var(--oai-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "liga" on, "calt" on, "palt" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 焦点环：官网配方 */
+:focus-visible {
+  outline: 2px solid var(--oai-primary-12);
+  outline-offset: 2px;
+}
+
+/* ---------- 公开页排版辅助 ---------- */
+
+/* 正文容器：最大 1088px，左右至少 20px */
+.container-gutter {
+  padding-inline: max(20px, calc((100dvw - 68rem) / 2));
+}
+
+/* 媒体区容器：最大 1728px */
+.container-media {
+  padding-inline: max(20px, calc((100dvw - 1728px) / 2));
+}
+
+/* 骨架块（loading 态）：surface-tertiary 圆角块 + 透明度脉动 */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.skeleton {
+  background: var(--oai-surface-tertiary);
+  border-radius: var(--radius-md);
+  animation: skeleton-pulse 1.2s var(--ease-curve-a) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* ---------- 公告 Markdown 渲染（前台与后台预览共用管线输出） ---------- */
+
+.md-body {
+  font-size: 1.0625rem;         /* p1 17px */
+  line-height: 1.75;
+  color: var(--oai-text);
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.md-body h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--oai-text-emphasis);
+  margin-block: 2em 0.75em;
+}
+
+.md-body h3 {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--oai-text-emphasis);
+  margin-block: 1.75em 0.5em;
+}
+
+.md-body p {
+  margin-block: 1em;
+}
+
+.md-body a {
+  color: var(--oai-text-emphasis);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--oai-primary-44);
+}
+
+.md-body a:hover {
+  text-decoration-color: var(--oai-text-emphasis);
+}
+
+.md-body strong {
+  font-weight: 500;
+  color: var(--oai-text-emphasis);
+}
+
+.md-body ul,
+.md-body ol {
+  margin-block: 1em;
+  padding-left: 1.5em;
+}
+
+.md-body ul { list-style: disc; }
+.md-body ol { list-style: decimal; }
+
+.md-body li {
+  margin-block: 0.375em;
+}
+
+.md-body li::marker {
+  color: var(--oai-text-tertiary);
+}
+
+.md-body blockquote {
+  margin-block: 1.25em;
+  padding: 0.375em 1.25em;
+  border-left: 2px solid var(--oai-primary-44);
+  background: var(--oai-primary-2);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.md-body code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--oai-primary-4);
+  border-radius: var(--radius-sm);
+  padding: 0.125em 0.375em;
+}
+
+.md-body pre {
+  margin-block: 1.25em;
+  padding: 1rem;
+  background: var(--oai-surface-secondary);
+  border: 1px solid var(--oai-border-subtle);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+
+.md-body pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.md-body hr {
+  border: none;
+  border-top: 1px solid var(--oai-border);
+  margin-block: 2em;
+}
+
+.md-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1.5em;
+  font-size: 0.875rem;
+}
+
+.md-body th {
+  font-weight: 500;
+  color: var(--oai-text-secondary);
+  text-align: left;
+  border-bottom: 1px solid var(--oai-border-strong);
+  padding: 0.5rem 0.75rem;
+}
+
+.md-body td {
+  border-bottom: 1px solid var(--oai-border-subtle);
+  padding: 0.5rem 0.75rem;
+}

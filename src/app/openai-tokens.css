@@ -1,0 +1,407 @@
+/* ============================================================================
+ * OpenAI 官网设计 Token — 实测提取
+ * ----------------------------------------------------------------------------
+ * 采集日期：2026-12-05
+ * 采集范围：https://openai.com/、/research/、/api/ 共 3 个页面
+ *           246 个 CSS chunk / 4.3 MB，提取 :root 权威变量 + 组件级覆盖
+ * 方法：仅采纳 :root 作用域的权威值；Tailwind v4 内置调色板（--color-gray-*、
+ *       --color-red-*、--chart-color-* 等）已剔除或单独标注
+ *
+ * 用法（Tailwind v4，Next.js 项目）：
+ *   /* app/globals.css * /
+ *   @import "tailwindcss";
+ *   @import "./openai-tokens.css";
+ *
+ * 授权提示：OpenAI Sans 为 OpenAI 专有字体，本文件仅在 :root 声明其名称作为
+ *           首选，实际生产请使用后面的 fallback 字体栈（系统字体 / Inter）。
+ * ========================================================================== */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+ * 1. 原始色板（随主题切换）
+ *    OpenAI 的核心手法：以「墨色」为唯一原点，用透明度阶梯（2/4/12/44/60/80/100）
+ *    表达层级，而不是堆砌十几个色相。任何色相都只在需要区分语义时才出现。
+ * ------------------------------------------------------------------------- */
+:root {
+  /* 主色阶 = 黑色透明度阶梯（亮色主题） */
+  --oai-primary-2:   #00000005;  /* 3% */
+  --oai-primary-4:   #0000000a;  /* 4% */
+  --oai-primary-12:  #0000001f;  /* 12% */
+  --oai-primary-44:  #00000070;  /* 44% */
+  --oai-primary-60:  #0009;      /* 60% */
+  --oai-primary-80:  #000c;      /* 80% */
+  --oai-primary-100: #000;
+
+  /* 次级 = 与主色反色的一层（亮色为白、暗色为黑），用于「叠在主色上的前景」 */
+  --oai-secondary-2:   #ffffff05;
+  --oai-secondary-4:   #ffffff0a;
+  --oai-secondary-12:  #ffffff1f;
+  --oai-secondary-44:  #ffffff70;
+  --oai-secondary-60:  #fff9;
+  --oai-secondary-80:  #fffc;
+  --oai-secondary-100: #fff;
+  --oai-tertiary-100:  #f1f1f1;
+
+  /* 背景与表面 */
+  --oai-background:           #fff;
+  --oai-surface:              #fff;
+  --oai-surface-secondary:    #f9f9f9;
+  --oai-surface-tertiary:     #f3f3f3;
+
+  /* 文本 */
+  --oai-text:           #282828;
+  --oai-text-emphasis:  #0d0d0d;
+  --oai-text-secondary: #5d5d5d;
+  --oai-text-tertiary:  #595959;
+
+  /* 描边：用 oklab 透明度而非固定灰，保证任何底色上都等效 */
+  --oai-border:        oklab(15.9066% 0 0 / .1);
+  --oai-border-strong: oklab(15.9066% 0 0 / .15);
+  --oai-border-subtle: oklab(15.9066% 0 0 / .05);
+
+  /* 交互态 */
+  --oai-bg-primary-solid:         #181818;
+  --oai-bg-primary-solid-hover:   #303030;
+  --oai-bg-secondary-ghost-hover: oklab(15.9066% 0 0 / .08);
+  --oai-scrim-dark:               #00000059;
+
+  /* 强调色（少量使用） */
+  --oai-hue-red:     #ed6079;
+  --oai-hue-lime:    #8fac39;
+  --oai-hue-magenta: #c759ab;
+  --oai-hue-blue:    #29bdfd;
+  --oai-hue-yellow:  #e2a727;
+  --oai-supply-accent: #00f;
+}
+
+.dark {
+  /* 暗色主题：主色阶反转为白色透明度阶梯 */
+  --oai-primary-2:   #ffffff14;
+  --oai-primary-4:   #ffffff1f;
+  --oai-primary-12:  #fff3;
+  --oai-primary-44:  #ffffff70;
+  --oai-primary-60:  #fff9;
+  --oai-primary-80:  #fffc;
+  --oai-primary-100: #fff;
+
+  /* 暗色下 secondary = 黑色阶梯（与主色反色） */
+  --oai-secondary-2:   #00000005;
+  --oai-secondary-4:   #0000000a;
+  --oai-secondary-12:  #0000001f;
+  --oai-secondary-44:  #00000070;
+  --oai-secondary-60:  #0009;
+  --oai-secondary-80:  #000c;
+  --oai-secondary-100: #000;
+
+  --oai-tertiary-100: #1f1f1f;
+
+  --oai-background:           #000;
+  --oai-surface:              #000;
+  --oai-surface-secondary:    #1f1f1f;
+  --oai-surface-tertiary:     #333;
+
+  --oai-text:           #ccc;   /* = 暗色下的 --color-primary-solid-80 */
+  --oai-text-emphasis:  #fff;
+  --oai-text-secondary: #999;
+  --oai-text-tertiary:  #999;
+
+  --oai-border:        var(--oai-primary-12);
+  --oai-border-strong: var(--oai-primary-44);
+  --oai-border-subtle: var(--oai-primary-4);
+
+  --oai-bg-primary-solid:         #fff;
+  --oai-bg-primary-solid-hover:   #ccc;
+  --oai-bg-secondary-ghost-hover: var(--oai-primary-4);
+
+  --oai-supply-accent: #4da3ff;
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. 字体
+ *    OpenAI Sans 为品牌专有字体（300/400/500/600/700 + 斜体 + 多文种切片，
+ *    自 cdn.openai.com 分发）。fallback 栈为可自由使用的等价方案。
+ * ------------------------------------------------------------------------- */
+@theme {
+  --font-sans: "OpenAI Sans", "OpenAI Sans Variable Scripts", ui-sans-serif, system-ui,
+               -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+               "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", Consolas, "Liberation Mono", ui-monospace, SFMono-Regular,
+               Menlo, Monaco, monospace;
+
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* 文本连字与上下文替换（OpenAI Sans 自带） */
+  --font-sans--font-feature-settings: "liga" on, "calt" on;
+  /* 中日韩额外开启比例字距，避免中文显得松散 */
+  --font-sans-cjk--font-feature-settings: "liga" on, "calt" on, "palt" 1;
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. 排版刻度
+ *    关键点：字重几乎全站只用 400/500，标题越大字重越轻地「反向」处理不是
+ *    OpenAI 的做法——他们统一用 500，靠 size + tracking 拉开层级。
+ *    所有 clamp() 的插值区间固定为 375px → 1440px 视口（23.4375rem → 90rem）。
+ * ------------------------------------------------------------------------- */
+@theme {
+  /* 展示级 */
+  --text-display: clamp(4rem, calc(4rem + 3 * ((100vw - 23.4375rem) / 66.5625)), 7rem);
+  --text-display--line-height: clamp(4rem, calc(4rem + 3 * ((100vw - 23.4375rem) / 66.5625)), 7rem);
+  --text-display--letter-spacing: -.02em;
+  --text-display--font-weight: 500;
+
+  /* 标题 */
+  --text-h1: clamp(2rem, calc(2rem + 2 * ((100vw - 23.4375rem) / 66.5625)), 4rem);
+  --text-h1--line-height: clamp(2.28rem, calc(2.28rem + 1.72 * ((100vw - 23.4375rem) / 66.5625)), 4rem);
+  --text-h1--letter-spacing: -.03em;
+  --text-h1--font-weight: 500;
+
+  --text-h2: clamp(2rem, calc(2rem + 1 * ((100vw - 23.4375rem) / 66.5625)), 3rem);
+  --text-h2--line-height: clamp(2.28rem, calc(2.28rem + 1.2 * ((100vw - 23.4375rem) / 66.5625)), 3.48rem);
+  --text-h2--letter-spacing: clamp(-.03em, calc(-.03em + .02 * ((90rem - 100vw) / 66.5625)), -.01em);
+  --text-h2--font-weight: 500;
+
+  --text-h2-5: clamp(1.5rem, calc(1.5rem + .88 * ((100vw - 23.4375rem) / 66.5625)), 2.38rem);
+  --text-h2-5--line-height: clamp(1.725rem, calc(1.725rem + 1.012 * ((100vw - 23.4375rem) / 66.5625)), 2.737rem);
+  --text-h2-5--letter-spacing: -.02em;
+  --text-h2-5--font-weight: 500;
+
+  --text-h3: clamp(1.5rem, calc(1.5rem + .375 * ((100vw - 23.4375rem) / 66.5625)), 1.875rem);
+  --text-h3--line-height: clamp(1.98rem, calc(1.98rem + .495 * ((100vw - 23.4375rem) / 66.5625)), 2.475rem);
+  --text-h3--letter-spacing: -.01em;
+  --text-h3--font-weight: 500;
+
+  --text-h4: clamp(1.25rem, calc(1.25rem + .125 * ((100vw - 23.4375rem) / 66.5625)), 1.375rem);
+  --text-h4--line-height: clamp(1.5rem, calc(1.5rem + .2325 * ((100vw - 23.4375rem) / 66.5625)), 1.7325rem);
+  --text-h4--letter-spacing: -.01em;
+  --text-h4--font-weight: 500;
+
+  --text-h5: clamp(1rem, calc(1rem + .125 * ((100vw - 23.4375rem) / 66.5625)), 1.125rem);
+  --text-h5--line-height: clamp(1.25rem, calc(1.25rem + .235 * ((100vw - 23.4375rem) / 66.5625)), 1.485rem);
+  --text-h5--letter-spacing: -.01em;
+  --text-h5--font-weight: 500;
+
+  /* 正文与元信息 */
+  --text-p1: 1.0625rem;                       /* 17px */
+  --text-p1--line-height: 1.74994rem;         /* 28px */
+  --text-p1--letter-spacing: -.01em;
+  --text-p1--font-weight: 400;
+
+  --text-p2: .875rem;                         /* 14px */
+  --text-p2--line-height: 1.435rem;           /* 23px */
+  --text-p2--letter-spacing: -.01em;
+  --text-p2--font-weight: 400;
+
+  --text-meta: .875rem;
+  --text-meta--line-height: 1.225rem;
+  --text-meta--font-weight: 500;
+
+  --text-cta: .875rem;                        /* 按钮文字 */
+  --text-cta--line-height: .875rem;
+  --text-cta--font-weight: 500;
+
+  --text-caption: .875rem;
+  --text-caption--line-height: 1.435rem;
+  --text-caption--font-weight: 400;
+
+  --text-code: clamp(.8125rem, calc(.8125rem + .0625 * ((100vw - 23.4375rem) / 66.5625)), .875rem);
+  --text-code--line-height: clamp(1.3325rem, calc(1.3325rem + .1025 * ((100vw - 23.4375rem) / 66.5625)), 1.435rem);
+
+  --text-xs: .625rem;
+  --text-xs--line-height: .825rem;
+  --text-2xs: .5rem;
+  --text-2xs--line-height: .66rem;
+
+  /* 导航 */
+  --text-nav: clamp(.875rem, calc(.875rem + .125 * ((90rem - 100vw) / 66.5625)), 1rem);
+  --text-nav--line-height: clamp(1.25rem, calc(1.25rem + .185 * ((100vw - 23.4375rem) / 66.5625)), 1.435rem);
+  --text-nav--font-weight: 500;
+  --text-nav-header: .8125rem;
+  --text-nav-header--line-height: 1.23rem;
+  --text-nav-header--font-weight: 500;
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. 圆角 / 阴影
+ * ------------------------------------------------------------------------- */
+@theme {
+  --radius-xs: .125rem;
+  --radius-sm: .25rem;
+  --radius-md: .38rem;
+  --radius-lg: 1rem;
+  --radius-xl: 2rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
+  --radius-none: 0;
+  --radius-full: 9999px;
+  /* 按钮胶囊：官方用的是 2.5rem 而非 9999px，保证不同高度下端点一致 */
+  --radius-pill: 2.5rem;
+
+  --drop-shadow-sm: 0 1px 2px #00000026;
+  --shadow-card: 0 1px 3px #0003;
+  --shadow-float: 0 10px 30px #0000000d;
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. 动效
+ *    OpenAI 的交互极快（0.15s–0.3s），且几乎只用 3 条缓动曲线。
+ * ------------------------------------------------------------------------- */
+@theme {
+  --ease-primary: cubic-bezier(.17, .17, .3, 1);   /* 主曲线：进场 / 弹层 */
+  --ease-curve-a: cubic-bezier(0, 0, 1, 1);         /* 按钮 / 链接 hover */
+  --ease-curve-b: cubic-bezier(.25, 0, .75, 1);
+  --ease-curve-c: cubic-bezier(0, .56, .46, 1);
+  --ease-curve-d: cubic-bezier(.6, 0, .4, 1);
+  --ease-curve-e: cubic-bezier(.5, 1.25, 0, 1);      /* 回弹（带回 overshoot） */
+  --ease-curve-f: cubic-bezier(.6, .01, .49, 1);
+  --ease-out-cubic: cubic-bezier(.33, 1, .68, 1);    /* 展开 / 收起 */
+  --ease-sidebar: cubic-bezier(.22, 1, .36, 1);      /* 侧栏滑入 */
+
+  --transition-duration-fast: .1s;
+  --transition-duration-short: .2s;
+  --transition-duration-medium: .3s;
+  --transition-duration-long: .4s;
+  --transition-duration-sidebar: .64s;
+  --transition-delay-fast: .1s;
+  --transition-delay-normal: .3s;
+  --transition-delay-slow: .8s;
+}
+
+/* ---------------------------------------------------------------------------
+ * 6. 布局与容器
+ * ------------------------------------------------------------------------- */
+:root {
+  --document-width: 100dvw;
+  --nav-width: 200px;
+  --content-width: calc(var(--document-width) - var(--nav-width));
+  /* 正文栏最大宽 68rem = 1088px，左右至少留 20px */
+  --gutter-size: max(20px, calc((var(--document-width) - 68rem) / 2));
+  /* 媒体 / 全宽区最大宽 1728px */
+  --media-gutter-size: max(20px, calc((var(--document-width) - 1728px) / 2));
+
+  --header-h: 3.375rem;              /* 54px 顶部导航 */
+  --spacing: .25rem;                /* 4px 间距基数 */
+  --spacing-v: 1.6875rem;
+  --breakpoint-nav-desktop: 63.75rem;   /* 1020px 桌面导航断点 */
+}
+
+@theme {
+  --container-xs: 20rem;
+  --container-sm: 32.5rem;
+  --container-md: 44rem;
+  --container-lg: 60rem;
+  --container-xl: 76rem;
+  --container-2xl: 90rem;           /* 1440px 页面最大宽 */
+  --container-3xl: 48rem;
+  --container-4xl: 56rem;
+  --container-5xl: 64rem;
+  --container-6xl: 72rem;
+  --container-7xl: 80rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. 语义层：把原始色映射成 Tailwind 工具类
+ *    用法示例：<button class="bg-primary-100 text-secondary-100 rounded-pill
+ *                          h-10 px-5 text-cta hover:bg-primary-80" />
+ * ------------------------------------------------------------------------- */
+@theme {
+  --color-primary-2: var(--oai-primary-2);
+  --color-primary-4: var(--oai-primary-4);
+  --color-primary-12: var(--oai-primary-12);
+  --color-primary-44: var(--oai-primary-44);
+  --color-primary-60: var(--oai-primary-60);
+  --color-primary-80: var(--oai-primary-80);
+  --color-primary-100: var(--oai-primary-100);
+
+  --color-secondary-100: var(--oai-secondary-100);
+  --color-tertiary-100: var(--oai-tertiary-100);
+
+  --color-background: var(--oai-background);
+  --color-surface: var(--oai-surface);
+  --color-surface-secondary: var(--oai-surface-secondary);
+  --color-surface-tertiary: var(--oai-surface-tertiary);
+
+  --color-ink: var(--oai-text-emphasis);
+  --color-ink-secondary: var(--oai-text-secondary);
+  --color-ink-tertiary: var(--oai-text-tertiary);
+
+  --color-hairline: var(--oai-border);
+  --color-hairline-strong: var(--oai-border-strong);
+  --color-hairline-subtle: var(--oai-border-subtle);
+
+  --color-accent: var(--oai-supply-accent);
+  --color-hue-red: var(--oai-hue-red);
+  --color-hue-blue: var(--oai-hue-blue);
+  --color-hue-lime: var(--oai-hue-lime);
+  --color-hue-magenta: var(--oai-hue-magenta);
+  --color-hue-yellow: var(--oai-hue-yellow);
+}
+
+/* ---------------------------------------------------------------------------
+ * 8. 组件配方（可直接复制）
+ * ------------------------------------------------------------------------- */
+
+/* 主按钮：黑底白字、胶囊、36–40px 高 */
+.oai-btn-primary {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 2.25rem; padding-inline: 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--oai-bg-primary-solid);
+  color: var(--oai-secondary-100);
+  font-size: var(--text-cta); font-weight: 500; line-height: 1;
+  transition: background-color var(--transition-duration-short) var(--ease-curve-a),
+              color var(--transition-duration-short) var(--ease-curve-a);
+}
+.oai-btn-primary:hover { background: var(--oai-bg-primary-solid-hover); }
+.oai-btn-primary:focus-visible {
+  outline: 2px solid var(--oai-primary-12); outline-offset: 2px;
+}
+.oai-btn-primary:disabled { background: var(--oai-primary-4); color: var(--oai-primary-60); }
+
+/* 次级按钮：透明底 + 发丝描边 */
+.oai-btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 2.5rem; padding-inline: .75rem;
+  border: 1px solid var(--oai-primary-12); border-radius: var(--radius-pill);
+  background: transparent; color: var(--oai-text-emphasis);
+  font-size: var(--text-cta); font-weight: 500; line-height: 1;
+  white-space: nowrap;
+  transition: background-color var(--transition-duration-short) var(--ease-curve-a);
+}
+.oai-btn-secondary:hover { background: var(--oai-primary-4); }
+
+/* 输入框：胶囊、透明底、16px 起步（避免 iOS 聚焦缩放） */
+.oai-input {
+  width: 100%; height: 2.5rem;
+  padding: .625rem 1.5rem;
+  border: 1px solid var(--oai-border); border-radius: var(--radius-full);
+  background: transparent; color: var(--oai-text-emphasis);
+  font-size: 16px;
+  transition: border-color var(--transition-duration-short) var(--ease-curve-a);
+}
+.oai-input:focus {
+  outline: none; border-color: var(--oai-text-emphasis);
+}
+.oai-input::placeholder { color: var(--oai-text-tertiary); }
+
+/* 卡片：极轻的边框 + 几乎不可见的阴影 */
+.oai-card {
+  border: 1px solid var(--oai-border);
+  border-radius: var(--radius-lg);
+  background: var(--oai-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* 毛玻璃顶栏 */
+.oai-header {
+  position: sticky; top: 0; z-index: 50;
+  height: var(--header-h);
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--oai-background) 86%, transparent);
+  border-bottom: 1px solid var(--oai-border-subtle);
+}

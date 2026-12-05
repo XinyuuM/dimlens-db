@@ -1,0 +1,447 @@
+// 公开页查询层：全部只读 published 可见性；React cache() 做单请求去重
+import { cache } from "react";
+import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
+import { beijingNow, slugToQuarter } from "@/lib/format";
+
+export const PUBLISHED = { dataStatus: "published" as const };
+
+// ---------- 首页 · 今日放送 ----------
+
+export type SeasonInfo = {
+  year: number;
+  quarter: number;
+  label: string;
+};
+
+/** 季度排序键 */
+export function seasonSortKey(s: { year: number; quarter: number }): number {
+  return s.year * 4 + s.quarter;
+}
+
+/** 当季（按今天推导）；无数据时回退最近一个有 published 条目的季度 */
+export const getTodaySubjects = cache(
+  async (): Promise<{
+    season: SeasonInfo;
+    isFallback: boolean;
+    subjects: Array<
+      Prisma.SubjectGetPayload<{
+        include: { franchiseMembers: { select: { seasonNo: true; partNo: true } } };
+      }>
+    >;
+  }> => {
+    const bj = beijingNow();
+
+    let season = await prisma.season.findUnique({
+      where: { year_quarter: { year: bj.year, quarter: bj.quarter } },
+    });
+
+    let isFallback = false;
+    if (!season) {
+      isFallback = true;
+      const withData = await prisma.season.findFirst({
+        where: { subjects: { some: PUBLISHED } },
+        orderBy: [{ year: "desc" }, { quarter: "desc" }],
+      });
+      if (withData) season = withData;
+    } else {
+      const count = await prisma.subject.count({
+        where: { ...PUBLISHED, seasonId: season.id },
+      });
+      if (count === 0) {
+        isFallback = true;
+        const withData = await prisma.season.findFirst({
+          where: { subjects: { some: PUBLISHED } },
+          orderBy: [{ year: "desc" }, { quarter: "desc" }],
+        });
+        if (withData) season = withData;
+      }
+    }
+
+    const subjects = season
+      ? await prisma.subject.findMany({
+          where: { ...PUBLISHED, seasonId: season.id, airWeekday: bj.weekday },
+          orderBy: { airTime: "asc" },
+          include: {
+            franchiseMembers: { select: { seasonNo: true, partNo: true }, take: 1 },
+          },
+        })
+      : [];
+
+    return {
+      season: season
+        ? { year: season.year, quarter: season.quarter, label: season.label }
+        : { year: bj.year, quarter: bj.quarter, label: `${bj.year} 冬` },
+      isFallback,
+      subjects,
+    };
+  },
+);
+
+// ---------- 季度排期 ----------
+
+export const getSeasonSchedule = cache(
+  async (
+    year: number,
+    quarter: number,
+  ): Promise<{
+    season: SeasonInfo & { id: bigint };
+    subjects: Array<
+      Prisma.SubjectGetPayload<{
+        include: { franchiseMembers: { select: { seasonNo: true; partNo: true } } };
+      }>
+    >;
+  } | null> => {
+    const season = await prisma.season.findUnique({
+      where: { year_quarter: { year, quarter } },
+    });
+    if (!season) return null;
+
+    const subjects = await prisma.subject.findMany({
+      where: { ...PUBLISHED, seasonId: season.id },
+      include: {
+        franchiseMembers: { select: { seasonNo: true, partNo: true }, take: 1 },
+      },
+    });
+
+    return {
+      season: { id: season.id, year: season.year, quarter: season.quarter, label: season.label },
+      subjects,
+    };
+  },
+);
+
+// ---------- 条目详情 ----------
+
+export const getSubjectBase = cache(async (slug: string) => {
+  const subject = await prisma.subject.findFirst({
+    where: { slug, ...PUBLISHED },
+    include: {
+      season: { select: { year: true, quarter: true, label: true } },
+      aliases: { select: { alias: true, lang: true } },
+      tags: { orderBy: { count: "desc" }, take: 24 },
+      infoboxes: { orderBy: { sort: "asc" } },
+    },
+  });
+  return subject;
+});
+
+/** 详情页重量模块（Suspense 流式加载） */
+export const getSubjectExtras = cache(async (subjectId: bigint) => {
+  const [characters, staffRows, studioRows, episodes, pvs, membership, relationsFrom, relationsTo, bangumiRef] =
+    await Promise.all([
+      // CAST：角色 + 声优
+      prisma.subjectCharacter.findMany({
+        where: { subjectId },
+        orderBy: { sort: "asc" },
+        include: {
+          character: {
+            include: {
+              characterActors: {
+                orderBy: { id: "asc" },
+                include: { person: { select: { id: true, name: true } } },
+              },
+            },
+          },
+        },
+      }),
+      // STAFF（person）
+      prisma.subjectPerson.findMany({
+        where: { subjectId, person: { type: "person" } },
+        orderBy: { sort: "asc" },
+        include: { person: { select: { id: true, name: true } } },
+      }),
+      // STUDIO（company）
+      prisma.subjectPerson.findMany({
+        where: { subjectId, person: { type: "company" } },
+        orderBy: { sort: "asc" },
+        include: { person: { select: { id: true, name: true } } },
+      }),
+      prisma.episode.findMany({
+        where: { subjectId },
+        orderBy: [{ type: "asc" }, { sort: "asc" }],
+      }),
+      prisma.pv.findMany({
+        where: { subjectId, status: "confirmed" },
+        orderBy: [{ sequenceNo: "asc" }, { publishedAt: "asc" }],
+      }),
+      // 系列归属
+      prisma.franchiseSubject.findFirst({
+        where: { subjectId },
+        include: {
+          franchise: {
+            include: {
+              franchiseMembers: {
+                include: {
+                  subject: {
+                    select: {
+                      slug: true,
+                      name: true,
+                      nameCn: true,
+                      coverUrl: true,
+                      dataStatus: true,
+                      date: true,
+                    },
+                  },
+                },
+                orderBy: [{ timelineOrder: "asc" }, { releaseOrder: "asc" }],
+              },
+            },
+          },
+        },
+      }),
+      // 关联：出边 + 入边
+      prisma.subjectRelation.findMany({
+        where: { subjectId },
+        include: {
+          relatedSubject: {
+            select: { slug: true, name: true, nameCn: true, coverUrl: true, dataStatus: true },
+          },
+        },
+        orderBy: { sort: "asc" },
+      }),
+      prisma.subjectRelation.findMany({
+        where: { relatedSubjectId: subjectId },
+        include: {
+          subject: {
+            select: { slug: true, name: true, nameCn: true, coverUrl: true, dataStatus: true },
+          },
+        },
+        orderBy: { sort: "asc" },
+      }),
+      // Bangumi 外链（页脚署名）
+      prisma.externalIdMap.findFirst({
+        where: { entityType: "subject", entityId: subjectId, source: "bangumi" },
+        select: { externalId: true },
+      }),
+    ]);
+
+  return {
+    characters,
+    staffRows,
+    studioRows,
+    episodes,
+    pvs,
+    membership,
+    relationsFrom,
+    relationsTo,
+    bangumiId: bangumiRef?.externalId ?? null,
+  };
+});
+
+// ---------- 系列聚合 ----------
+
+export const getFranchiseDetail = cache(async (slug: string) => {
+  const franchise = await prisma.franchise.findUnique({
+    where: { slug },
+    include: { coverSubject: { select: { heroUrl: true, coverUrl: true } } },
+  });
+  if (!franchise) return null;
+
+  const members = await prisma.franchiseSubject.findMany({
+    where: { franchiseId: franchise.id, subject: PUBLISHED },
+    include: {
+      subject: {
+        select: {
+          slug: true,
+          name: true,
+          nameCn: true,
+          coverUrl: true,
+          date: true,
+          ratingScore: true,
+          medium: true,
+        },
+      },
+    },
+  });
+
+  return { franchise, members };
+});
+
+// ---------- 搜索 ----------
+
+export type SearchParams = {
+  q: string;
+  medium?: string;
+  quarter?: string; // 2026-Q4
+  sort?: "relevance" | "score" | "date";
+  page: number;
+};
+
+export type SearchSubjectRow = {
+  id: bigint;
+  slug: string;
+  name: string;
+  nameCn: string | null;
+  summary: string | null;
+  coverUrl: string | null;
+  medium: string;
+  date: Date | null;
+  ratingScore: Prisma.Decimal | null;
+};
+
+export type SearchResult = {
+  rows: Array<SearchSubjectRow & { weight: number }>;
+  total: number;
+  page: number;
+  totalPages: number;
+};
+
+const PAGE_SIZE = 24;
+const CANDIDATE_CAP = 1000;
+
+function sanitizeFts(q: string): string {
+  return q.replace(/[+\-~<>()*"@]/g, " ").trim();
+}
+
+function escapeLike(s: string): string {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export async function searchSubjects(params: SearchParams): Promise<SearchResult> {
+  const q = params.q.trim().slice(0, 64);
+  if (!q) {
+    return { rows: [], total: 0, page: 1, totalPages: 0 };
+  }
+
+  // 筛选 quarter → seasonId
+  let seasonId: bigint | undefined;
+  if (params.quarter) {
+    const [y, qq] = params.quarter.split("-Q");
+    const year = Number(y);
+    const quarter = Number(qq);
+    if (year && quarter) {
+      const season = await prisma.season.findUnique({
+        where: { year_quarter: { year, quarter } },
+        select: { id: true },
+      });
+      if (season) seasonId = season.id;
+    }
+  }
+
+  const like = `%${escapeLike(q)}%`;
+
+  // 双路检索：中文/日文 LIKE（name、name_cn、别名）；英文/罗马字 FULLTEXT
+  const [likeIds, aliasIds, ftIds] = await Promise.all([
+    prisma.$queryRaw<Array<{ id: bigint }>>`
+      SELECT id FROM subject
+       WHERE data_status = 'published'
+         AND (name LIKE ${like} ESCAPE '\\' OR name_cn LIKE ${like} ESCAPE '\\')
+       LIMIT ${CANDIDATE_CAP}`,
+    prisma.$queryRaw<Array<{ subject_id: bigint }>>`
+      SELECT subject_id FROM subject_alias
+       WHERE alias LIKE ${like} ESCAPE '\\'
+       LIMIT ${CANDIDATE_CAP}`,
+    prisma.$queryRaw<Array<{ id: bigint }>>`
+      SELECT id FROM subject
+       WHERE data_status = 'published'
+         AND MATCH(name, name_cn, summary) AGAINST(${sanitizeFts(q)} IN BOOLEAN MODE)
+       LIMIT ${CANDIDATE_CAP}`,
+  ]);
+
+  const idSet = new Set<bigint>();
+  for (const r of likeIds) idSet.add(r.id);
+  for (const r of aliasIds) idSet.add(r.subject_id);
+  for (const r of ftIds) idSet.add(r.id);
+  if (idSet.size === 0) return { rows: [], total: 0, page: 1, totalPages: 0 };
+
+  const where: Prisma.SubjectWhereInput = {
+    id: { in: [...idSet] },
+    ...PUBLISHED,
+    ...(params.medium ? { medium: params.medium as never } : {}),
+    ...(seasonId ? { seasonId } : {}),
+  };
+
+  const rows = await prisma.subject.findMany({
+    where,
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      nameCn: true,
+      summary: true,
+      coverUrl: true,
+      medium: true,
+      date: true,
+      ratingScore: true,
+      aliases: { select: { alias: true } },
+    },
+  });
+
+  // 权重：name_cn 全匹配 > name 全匹配 > name_cn 前缀 > name 前缀 > 别名 > summary
+  const ql = q.toLowerCase();
+  const weightOf = (r: (typeof rows)[number]): number => {
+    const nameCn = (r.nameCn ?? "").toLowerCase();
+    const name = r.name.toLowerCase();
+    const aliasHit = r.aliases.some((a) => a.alias.toLowerCase().includes(ql));
+    if (nameCn === ql) return 100;
+    if (name === ql) return 90;
+    if (nameCn.includes(ql)) return 70;
+    if (name.includes(ql)) return 60;
+    if (aliasHit) return 50;
+    return 10; // 仅 FULLTEXT summary 命中
+  };
+
+  const ranked = rows.map((r) => ({ ...r, weight: weightOf(r) }));
+
+  const sort = params.sort ?? "relevance";
+  if (sort === "score") {
+    ranked.sort(
+      (a, b) =>
+        Number(b.ratingScore ?? -1) - Number(a.ratingScore ?? -1) || b.weight - a.weight,
+    );
+  } else if (sort === "date") {
+    ranked.sort(
+      (a, b) =>
+        (a.date?.getTime() ?? Number.MAX_SAFE_INTEGER) -
+          (b.date?.getTime() ?? Number.MAX_SAFE_INTEGER) || b.weight - a.weight,
+    );
+  } else {
+    ranked.sort((a, b) => b.weight - a.weight);
+  }
+
+  const total = ranked.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(Math.max(1, params.page), totalPages); // 越界回落最后一页
+  const rowsPage = ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  return { rows: rowsPage, total, page, totalPages };
+}
+
+// ---------- 公告 ----------
+
+export const getPublishedAnnouncements = cache(async () => {
+  return prisma.announcement.findMany({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+  });
+});
+
+export const getPublishedAnnouncement = cache(async (slug: string) => {
+  return prisma.announcement.findFirst({
+    where: { slug, status: "published" },
+  });
+});
+
+// ---------- sitemap ----------
+
+export async function getSitemapEntries() {
+  const [seasons, subjects, franchises, announcements] = await Promise.all([
+    prisma.season.findMany({ select: { year: true, quarter: true } }),
+    prisma.subject.findMany({ where: PUBLISHED, select: { slug: true, updatedAt: true } }),
+    prisma.franchise.findMany({ select: { slug: true, updatedAt: true } }),
+    prisma.announcement.findMany({
+      where: { status: "published" },
+      select: { slug: true, updatedAt: true },
+    }),
+  ]);
+  return { seasons, subjects, franchises, announcements };
+}
+
+// 辅助：从 URL 参数解析年份/季度
+export function parseQuarterParams(year: string, quarterSlug: string): { year: number; quarter: number } | null {
+  const y = Number(year);
+  const q = slugToQuarter(quarterSlug);
+  if (!Number.isInteger(y) || y < 2020 || y > 2035 || !q) return null;
+  return { year: y, quarter: q };
+}
