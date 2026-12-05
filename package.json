@@ -10,6 +10,9 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:status": "node scripts/migrate.mjs --status",
     "db:mark-applied": "node scripts/migrate.mjs --mark-applied",
+    "sync": "node scripts/sync/run.mjs",
+    "sync:rating": "node scripts/sync/run.mjs bangumi-rating",
+    "sync:calendar": "node scripts/sync/run.mjs calendar",
     "postinstall": "prisma generate"
   },
   "dependencies": {
