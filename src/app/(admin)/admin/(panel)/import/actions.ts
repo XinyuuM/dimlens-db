@@ -613,7 +613,8 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
           // ---- insert 分支：新建 draft 条目 ----
           const slugBase = slugify(n.name);
           const slug = await ensureUniqueSlug(tx, slugBase);
-          const seasonId = n.date ? await resolveSeason(tx, n.date) : null;
+          // 季度归属以批次目标季度为准（12 月下旬早放映的 1 月新番也归批次季度）；未绑定季度的批次再按行日期推导
+          const seasonId = batch.seasonId ?? (n.date ? await resolveSeason(tx, n.date) : null);
           const subject = await tx.subject.create({
             data: {
               slug,
