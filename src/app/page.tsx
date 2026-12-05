@@ -1,69 +1,163 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Link from "next/link";
+import { todayWeekday, WEEKDAY_CN } from "@/lib/format";
+import {
+  getSeasonRef,
+  getSeasonSubjects,
+  getRecentSubjects,
+  getTodayOnAir,
+  type SubjectCardData,
+} from "@/lib/queries";
+import SubjectCard from "@/components/SubjectCard";
 
-export default function Home() {
+const TABS = [
+  { key: "today", label: "今日放送", href: "/" },
+  { key: "season", label: "本季新番", href: "/?tab=season" },
+  { key: "recent", label: "最近导入", href: "/?tab=recent" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
+
+function EmptyState({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="rounded-xl border border-dashed border-neutral-300 bg-white p-10 text-center text-sm text-neutral-500">
+      {children}
     </div>
+  );
+}
+
+/** 静态 shell：Tab 骨架（确定性，可预渲染） */
+function HomeSkeleton() {
+  return (
+    <div className="px-4 py-5">
+      <div className="h-7 w-32 animate-pulse rounded bg-neutral-200" />
+      <nav className="my-4 flex gap-2 border-b border-neutral-200 pb-px">
+        {TABS.map((t) => (
+          <span key={t.key} className="rounded-t-lg px-3.5 py-2 text-sm text-neutral-400">
+            {t.label}
+          </span>
+        ))}
+      </nav>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-24 animate-pulse rounded-xl border border-neutral-200 bg-white" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function HomeContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const sp = await searchParams;
+  const tabParam = typeof sp.tab === "string" ? sp.tab : undefined;
+  const active: TabKey =
+    tabParam === "season" || tabParam === "recent" ? tabParam : "today";
+
+  const ref = await getSeasonRef();
+
+  let items: SubjectCardData[] = [];
+  let heading: React.ReactNode = null;
+  let fallbackNote = false;
+
+  if (ref) {
+    const seasonId = BigInt(ref.season.id);
+    fallbackNote = !ref.isCurrent;
+    if (active === "today") {
+      const weekday = todayWeekday();
+      const now = new Date();
+      heading = (
+        <>
+          <h1 className="text-xl font-extrabold text-neutral-900">今日放送</h1>
+          <p className="mt-0.5 text-sm text-neutral-500">
+            {now.getMonth() + 1}月{now.getDate()}日 · {WEEKDAY_CN[weekday - 1]}
+            {fallbackNote && ` · 数据季度：${ref.season.label}`}
+          </p>
+        </>
+      );
+      items = await getTodayOnAir(weekday, seasonId);
+    } else if (active === "season") {
+      heading = (
+        <>
+          <h1 className="text-xl font-extrabold text-neutral-900">
+            {ref.season.label}季新番
+          </h1>
+          <p className="mt-0.5 text-sm text-neutral-500">按评分排序</p>
+        </>
+      );
+      items = await getSeasonSubjects(seasonId);
+    } else {
+      heading = (
+        <>
+          <h1 className="text-xl font-extrabold text-neutral-900">最近导入</h1>
+          <p className="mt-0.5 text-sm text-neutral-500">按更新时间排序</p>
+        </>
+      );
+      items = await getRecentSubjects();
+    }
+  }
+
+  return (
+    <div className="px-4 py-5">
+      <header>
+        {heading ?? (
+          <>
+            <h1 className="text-xl font-extrabold text-neutral-900">DimLens</h1>
+            <p className="mt-0.5 text-sm text-neutral-500">
+              暂无季度数据，请先在后台导入季度收集表
+            </p>
+          </>
+        )}
+      </header>
+
+      {fallbackNote && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+          当前季度暂无数据，已回退到 {ref?.season.label}，数据可能不是最新。
+        </p>
+      )}
+
+      <nav className="my-4 flex gap-2 border-b border-neutral-200 pb-px">
+        {TABS.map((t) => (
+          <Link
+            key={t.key}
+            href={t.href}
+            className={`rounded-t-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+              active === t.key
+                ? "border-b-2 border-sky-500 font-bold text-sky-600"
+                : "text-neutral-500 hover:bg-neutral-100"
+            }`}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      {items.length > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {items.map((s) => (
+            <SubjectCard key={s.id} s={s} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState>
+          {active === "today"
+            ? "今天暂无放送条目"
+            : active === "season"
+              ? "本季暂无已发布条目"
+              : "暂无导入记录"}
+        </EmptyState>
+      )}
+    </div>
+  );
+}
+
+export default function HomePage(props: PageProps<"/">) {
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <HomeContent searchParams={props.searchParams} />
+    </Suspense>
   );
 }
