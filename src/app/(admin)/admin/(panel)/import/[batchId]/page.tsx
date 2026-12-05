@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getBatchDetail,
+  getBatchMatchStats,
   getStagingRows,
   STAGING_ROW_STATUSES,
 } from "@/lib/admin-queries";
@@ -15,6 +16,7 @@ import {
 import UploadForm from "./upload-form";
 import SubmitButton from "./submit-button";
 import StagingTable from "./staging-table";
+import AutoMatchForm from "./auto-match-form";
 import { rollbackBatchAction, validateBatchAction } from "./actions";
 
 export const metadata = { title: "批次详情" };
@@ -76,6 +78,7 @@ async function BatchContent({
       ? sp.status
       : "";
   const rows = await getStagingRows(id, statusFilter || undefined);
+  const matchStats = await getBatchMatchStats(id);
   const editable = batch.status !== "imported";
 
   return (
@@ -160,6 +163,24 @@ async function BatchContent({
           <p className="border-t border-neutral-100 pt-4 text-sm text-neutral-500">
             批次已入库，暂存行为只读快照。
           </p>
+        )}
+
+        {matchStats.entryTotal > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-bold text-neutral-900">Bangumi 匹配</h2>
+              <p className="text-xs text-neutral-600">
+                已匹配{" "}
+                <span className="font-bold text-emerald-700">{matchStats.matched}</span>
+                {" / "}建议候选{" "}
+                <span className="font-bold text-amber-700">{matchStats.suggestions}</span>
+                {" / "}未匹配{" "}
+                <span className="font-bold text-neutral-900">{matchStats.unmatched}</span>
+                （共 {matchStats.entryTotal} 条有效条目行）
+              </p>
+            </div>
+            {editable && <AutoMatchForm batchId={batch.id} />}
+          </div>
         )}
 
         {batch.totalRows > 0 && editable && (

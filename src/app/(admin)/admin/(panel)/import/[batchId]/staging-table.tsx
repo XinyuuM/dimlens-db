@@ -1,4 +1,5 @@
 import { setRowSkipAction } from "./actions";
+import MatchPanel from "./match-panel";
 import SubmitButton from "./submit-button";
 import type { StagingRowView } from "@/lib/admin-queries";
 
@@ -18,6 +19,35 @@ const ROW_STATUS_CLASS: Record<string, string> = {
   skipped: "bg-amber-50 text-amber-700",
 };
 
+function MatchBadge({ row }: { row: StagingRowView }) {
+  if (row.kind !== "entry") {
+    return <span className="text-xs text-neutral-300">—</span>;
+  }
+  const s = row.bangumi;
+  if (s?.matched) {
+    return (
+      <span className="inline-block max-w-full truncate rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
+        ✓ #{s.bgm_id} {s.bgm_name_cn || s.bgm_name}
+      </span>
+    );
+  }
+  if (s?.suggestion) {
+    return (
+      <span className="inline-block max-w-full truncate rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
+        建议 #{s.suggestion.id} {s.suggestion.name_cn || s.suggestion.name}
+      </span>
+    );
+  }
+  if (row.status === "valid" || row.status === "skipped") {
+    return (
+      <span className="inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500">
+        {s?.error ? "未匹配" : "未匹配"}
+      </span>
+    );
+  }
+  return <span className="text-xs text-neutral-300">—</span>;
+}
+
 function JsonBlock({ label, value }: { label: string; value: unknown }) {
   return (
     <div>
@@ -34,7 +64,7 @@ function RowItem({ row, batchId }: { row: StagingRowView; batchId: string }) {
   return (
     <li className="border-b border-neutral-100 last:border-0">
       <details className="group">
-        <summary className="grid cursor-pointer grid-cols-[3rem_4rem_minmax(0,1fr)_minmax(0,1fr)_5rem_5rem] items-center gap-2 px-4 py-2.5 text-sm hover:bg-neutral-50">
+        <summary className="grid cursor-pointer grid-cols-[3rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_4rem_minmax(9rem,12rem)_4.5rem] items-center gap-2 px-4 py-2.5 text-sm hover:bg-neutral-50">
           <span className="font-mono text-xs text-neutral-400">#{row.rowNo}</span>
           <span className="text-xs text-neutral-500">
             {row.kind === "entry" ? "条目" : "PV"}
@@ -54,6 +84,9 @@ function RowItem({ row, batchId }: { row: StagingRowView; batchId: string }) {
             >
               {ROW_STATUS_LABEL[row.status] ?? row.status}
             </span>
+          </span>
+          <span className="min-w-0 truncate">
+            <MatchBadge row={row} />
           </span>
           <span className="text-right text-xs">
             {row.errors.length > 0 && (
@@ -92,6 +125,9 @@ function RowItem({ row, batchId }: { row: StagingRowView; batchId: string }) {
             <JsonBlock label="原始行（raw_row）" value={row.raw} />
             <JsonBlock label="归一化结果（normalized）" value={row.normalized} />
           </div>
+          {row.kind === "entry" && row.status !== "imported" && (
+            <MatchPanel row={row} />
+          )}
           {row.status !== "imported" && (
             <form action={setRowSkipAction} className="flex justify-end">
               <input type="hidden" name="batchId" value={batchId} />

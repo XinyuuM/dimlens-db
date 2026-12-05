@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { ImportRowStatus } from "@prisma/client";
 import { MEDIUM_LABEL, PV_TYPE_LABEL } from "@/lib/format";
+import { parseBangumiState, type BangumiState } from "@/lib/import/match";
 
 // ============ 后台数据查询（全部走真实数据，动态渲染，不经缓存） ============
 
@@ -184,6 +185,8 @@ export type StagingRowView = {
   warnings: string[];
   raw: unknown;
   normalized: unknown;
+  bangumi: BangumiState | null;
+  matchNote: string | null;
 };
 
 export const STAGING_ROW_STATUSES = [
@@ -209,6 +212,8 @@ function toStagingRowView(r: {
   normalized: unknown;
   status: string;
   errors: unknown;
+  bangumi: unknown;
+  matchNote: string | null;
 }): StagingRowView {
   const n = (r.normalized ?? {}) as Record<string, unknown>;
   const raw = (r.rawRow ?? {}) as Record<string, unknown>;
@@ -253,6 +258,8 @@ function toStagingRowView(r: {
     ...readNotes(r.errors),
     raw: r.rawRow,
     normalized: r.normalized,
+    bangumi: parseBangumiState(r.bangumi),
+    matchNote: r.matchNote,
   };
 }
 
@@ -270,6 +277,45 @@ export async function getStagingRows(
     },
     orderBy: { rowNo: "asc" },
     take: 500,
+    select: {
+      id: true,
+      rowNo: true,
+      rawRow: true,
+      normalized: true,
+      status: true,
+      errors: true,
+      bangumi: true,
+      matchNote: true,
+    },
   });
   return rows.map(toStagingRowView);
+}
+
+// ============ Bangumi 匹配统计 ============
+
+export type BatchMatchStats = {
+  entryTotal: number; // 有效条目行总数
+  matched: number; // 已匹配
+  suggestions: number; // 有建议候选待确认
+  unmatched: number; // 未匹配（含无候选 / 失败）
+};
+
+/** 批次 Bangumi 匹配进度（仅统计有效条目行） */
+export async function getBatchMatchStats(batchId: bigint): Promise<BatchMatchStats> {
+  const rows = await prisma.importStaging.findMany({
+    where: { batchId, status: "valid" },
+    select: { normalized: true, bangumi: true },
+    take: 500,
+  });
+  const stats: BatchMatchStats = { entryTotal: 0, matched: 0, suggestions: 0, unmatched: 0 };
+  for (const r of rows) {
+    const n = r.normalized as Record<string, unknown> | null;
+    if (!n || n.kind !== "entry") continue;
+    stats.entryTotal++;
+    const state = parseBangumiState(r.bangumi);
+    if (state?.matched) stats.matched++;
+    else if (state?.suggestion) stats.suggestions++;
+    else stats.unmatched++;
+  }
+  return stats;
 }
