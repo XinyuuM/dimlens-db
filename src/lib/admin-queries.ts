@@ -319,3 +319,138 @@ export async function getBatchMatchStats(batchId: bigint): Promise<BatchMatchSta
   }
   return stats;
 }
+
+// ============ PV 候选审核 ============
+
+export type PvView = {
+  id: string;
+  subjectId: string;
+  subjectName: string;
+  subjectNameCn: string | null;
+  title: string;
+  type: string;
+  sequenceNo: number | null;
+  label: string | null;
+  version: string | null;
+  source: string;
+  videoId: string;
+  url: string | null;
+  lang: string | null;
+  status: string;
+  matchedBy: string;
+  isPrimary: boolean;
+  episodeId: string | null;
+  episodeLabel: string | null;
+  publishedAt: string | null;
+  duration: number | null;
+  createdAt: string;
+};
+
+export type PvEpisodeOption = {
+  id: string;
+  subjectId: string;
+  label: string;
+};
+
+export type PvSubjectOption = {
+  id: string;
+  name: string;
+  nameCn: string | null;
+};
+
+export type PvReviewData = {
+  pvs: PvView[];
+  episodes: PvEpisodeOption[];
+  subjects: PvSubjectOption[];
+};
+
+function episodeLabelOf(sort: number, name: string | null, nameCn: string | null): string {
+  const sortStr = Number.isInteger(sort) ? String(sort) : sort.toFixed(1);
+  const title = name ?? nameCn ?? "";
+  return title ? `第${sortStr}话 ${title}` : `第${sortStr}话`;
+}
+
+/** PV 审核页数据：全部 PV（含条目信息）+ 相关条目的话数 + 手动添加用的条目下拉 */
+export async function getPvReviewData(): Promise<PvReviewData> {
+  const pvs = await prisma.pv.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 500,
+    select: {
+      id: true,
+      subjectId: true,
+      subject: { select: { name: true, nameCn: true } },
+      title: true,
+      type: true,
+      sequenceNo: true,
+      label: true,
+      version: true,
+      source: true,
+      videoId: true,
+      url: true,
+      lang: true,
+      status: true,
+      matchedBy: true,
+      isPrimary: true,
+      episodeId: true,
+      episode: { select: { sort: true, name: true, nameCn: true } },
+      publishedAt: true,
+      duration: true,
+      createdAt: true,
+    },
+  });
+
+  const subjectIds = [...new Set(pvs.map((p) => p.subjectId))];
+  const [episodeRows, subjectRows] = await Promise.all([
+    subjectIds.length > 0
+      ? prisma.episode.findMany({
+          where: { subjectId: { in: subjectIds } },
+          orderBy: { sort: "asc" },
+          select: { id: true, subjectId: true, sort: true, name: true, nameCn: true },
+        })
+      : Promise.resolve([]),
+    prisma.subject.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: { id: true, name: true, nameCn: true },
+    }),
+  ]);
+
+  return {
+    pvs: pvs.map((p) => ({
+      id: p.id.toString(),
+      subjectId: p.subjectId.toString(),
+      subjectName: p.subject.name,
+      subjectNameCn: p.subject.nameCn,
+      title: p.title,
+      type: p.type,
+      sequenceNo: p.sequenceNo,
+      label: p.label,
+      version: p.version,
+      source: p.source,
+      videoId: p.videoId,
+      url: p.url,
+      lang: p.lang,
+      status: p.status,
+      matchedBy: p.matchedBy,
+      isPrimary: p.isPrimary,
+      episodeId: p.episodeId?.toString() ?? null,
+      episodeLabel:
+        p.episode != null
+          ? episodeLabelOf(Number(p.episode.sort), p.episode.name, p.episode.nameCn)
+          : null,
+      publishedAt: p.publishedAt?.toISOString() ?? null,
+      duration: p.duration,
+      createdAt: p.createdAt.toISOString(),
+    })),
+    episodes: episodeRows.map((e) => ({
+      id: e.id.toString(),
+      subjectId: e.subjectId.toString(),
+      label: episodeLabelOf(Number(e.sort), e.name, e.nameCn),
+    })),
+    subjects: subjectRows.map((s) => ({
+      id: s.id.toString(),
+      name: s.name,
+      nameCn: s.nameCn,
+    })),
+  };
+}

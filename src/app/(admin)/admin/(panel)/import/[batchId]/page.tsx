@@ -17,6 +17,7 @@ import UploadForm from "./upload-form";
 import SubmitButton from "./submit-button";
 import StagingTable from "./staging-table";
 import AutoMatchForm from "./auto-match-form";
+import PromoteForm from "./promote-form";
 import { rollbackBatchAction, validateBatchAction } from "./actions";
 
 export const metadata = { title: "批次详情" };
@@ -26,6 +27,7 @@ const FILTERS = [
   { value: "valid", label: "有效" },
   { value: "invalid", label: "失败" },
   { value: "skipped", label: "已跳过" },
+  { value: "imported", label: "已入库" },
   { value: "pending", label: "待处理" },
 ];
 
@@ -183,25 +185,45 @@ async function BatchContent({
           </div>
         )}
 
-        {batch.totalRows > 0 && editable && (
+        {editable && batch.successRows > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-bold text-neutral-900">确认入库</h2>
+              <p className="text-xs text-neutral-600">
+                将有效行写入核心表：新建或合并条目（别名、外部 ID 映射），PV 行与 PV 线索转为候选，可整体回滚。
+              </p>
+            </div>
+            <PromoteForm batchId={batch.id} />
+          </div>
+        )}
+
+        {((batch.totalRows > 0 && editable) || batch.status === "imported") && (
           <div className="flex flex-wrap gap-3 border-t border-neutral-100 pt-4">
-            <form action={validateBatchAction}>
-              <input type="hidden" name="batchId" value={batch.id} />
-              <SubmitButton
-                className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
-                pendingLabel="校验中…"
-              >
-                重新校验全部行
-              </SubmitButton>
-            </form>
+            {editable && (
+              <form action={validateBatchAction}>
+                <input type="hidden" name="batchId" value={batch.id} />
+                <SubmitButton
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+                  pendingLabel="校验中…"
+                >
+                  重新校验全部行
+                </SubmitButton>
+              </form>
+            )}
             <form action={rollbackBatchAction}>
               <input type="hidden" name="batchId" value={batch.id} />
               <SubmitButton
                 className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
-                confirmText="确认回滚该批次？全部暂存行将被清空，此操作不可撤销。"
+                confirmText={
+                  batch.status === "imported"
+                    ? "确认回滚入库？本批次创建的条目与 PV 候选将被删除，暂存行恢复为有效，此操作不可撤销。"
+                    : "确认回滚该批次？全部暂存行将被清空，此操作不可撤销。"
+                }
                 pendingLabel="回滚中…"
               >
-                回滚批次（清空暂存）
+                {batch.status === "imported"
+                  ? "回滚入库（删除本批条目与 PV）"
+                  : "回滚批次（清空暂存）"}
               </SubmitButton>
             </form>
           </div>

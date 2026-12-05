@@ -159,8 +159,8 @@ function normPvSeq(value: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** 视频链接 → 来源 + video_id + url */
-function normVideoLink(
+/** 视频链接 → 来源 + video_id + url（提升入库时解析 PV 线索复用） */
+export function normVideoLink(
   value: string,
 ): { source: "bilibili" | "youtube"; videoId: string; url: string | null } | null {
   const t = value.trim();

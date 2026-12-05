@@ -10,6 +10,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_COOKIE, verifySessionToken } from "@/lib/admin-auth";
 import { parseFiles, type InputFile } from "@/lib/import/parse";
+import { promoteBatch, rollbackImported, recalcBatchStats } from "@/lib/import/promote";
 import {
   buildStagingRows,
   revalidateRows,
@@ -39,30 +40,27 @@ function revalidateBatch(batchId: bigint) {
   revalidatePath(`/admin/import/${batchId}`);
   revalidatePath("/admin/import");
   revalidatePath("/admin");
+  revalidatePath("/admin/pv");
 }
 
 function rowNotes(d: StagingRowDraft): RowNotes {
   return { errors: d.errors, warnings: d.warnings, computed: d.status };
 }
 
-/** 按暂存行状态重算批次统计 */
-async function recalcBatchStats(tx: Prisma.TransactionClient, batchId: bigint) {
-  const groups = await tx.importStaging.groupBy({
-    by: ["status"],
-    where: { batchId },
-    _count: { _all: true },
-  });
-  const count = (s: string) =>
-    groups.find((g) => g.status === s)?._count._all ?? 0;
-  await tx.importBatch.update({
-    where: { id: batchId },
-    data: {
-      totalRows: groups.reduce((sum, g) => sum + g._count._all, 0),
-      successRows: count("valid"),
-      skippedRows: count("skipped"),
-      failedRows: count("invalid"),
-    },
-  });
+export type PromoteState = { ok?: string; error?: string };
+
+/** 确认入库：暂存行 → 核心表（单事务，可整体回滚） */
+export async function promoteBatchAction(
+  _prev: PromoteState,
+  formData: FormData,
+): Promise<PromoteState> {
+  await requireAdmin();
+  const batchId = await parseBatchId(formData);
+  if (batchId === null) return { error: "批次不存在" };
+  const result = await promoteBatch(batchId);
+  if ("error" in result) return { error: result.error };
+  revalidateBatch(batchId);
+  return { ok: result.ok };
 }
 
 export type UploadState = { error?: string; ok?: string };
@@ -258,7 +256,7 @@ export async function setRowSkipAction(formData: FormData) {
   revalidateBatch(batchId);
 }
 
-/** 回滚批次：清空暂存行、统计清零（已入库批次走核心表回滚，后续里程碑提供） */
+/** 回滚批次：暂存态清空暂存行；已入库批次删除本批新建条目与 PV 并退回 valid */
 export async function rollbackBatchAction(formData: FormData) {
   await requireAdmin();
   const batchId = await parseBatchId(formData);
@@ -268,7 +266,14 @@ export async function rollbackBatchAction(formData: FormData) {
     where: { id: batchId },
     select: { status: true },
   });
-  if (!batch || batch.status === "imported") return;
+  if (!batch) return;
+
+  if (batch.status === "imported") {
+    const result = await rollbackImported(batchId);
+    if ("error" in result) return;
+    revalidateBatch(batchId);
+    return;
+  }
 
   await prisma.$transaction([
     prisma.importStaging.deleteMany({ where: { batchId } }),

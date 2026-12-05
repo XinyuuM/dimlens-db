@@ -85,6 +85,17 @@ export const PV_GROUP_LABEL: Record<string, string> = {
   other: "其他",
 };
 
+export const PV_STATUS_LABEL: Record<string, string> = {
+  candidate: "候选",
+  confirmed: "已确认",
+  rejected: "已拒绝",
+};
+
+export const PV_SOURCE_LABEL: Record<string, string> = {
+  bilibili: "B站",
+  youtube: "YouTube",
+};
+
 export const ROLE_LABEL: Record<string, string> = {
   main: "主角",
   support: "配角",

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/admin", label: "仪表盘", exact: true },
   { href: "/admin/import", label: "导入批次", exact: false },
+  { href: "/admin/pv", label: "PV 候选", exact: false },
 ];
 
 export default function AdminNav() {
