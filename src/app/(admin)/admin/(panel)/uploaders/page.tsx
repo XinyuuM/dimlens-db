@@ -1,8 +1,9 @@
 // UP 主管理页（§8.9 A-UP）：新建 + DataTable（mid / 名称 / 启用开关 / 游标 / 重置与删除）
 import { AdminPageHeader, AdminTable, TD, TH } from "@/components/admin-ui";
 import { listUploaders } from "@/lib/queries/admin";
-import { removeUploaderAction, resetCursorAction, toggleUploaderAction } from "./actions";
+import { removeUploaderAction, resetCursorAction } from "./actions";
 import { UploaderForm } from "./uploader-form";
+import { UploaderToggle } from "./uploader-toggle";
 
 function fmt(d: Date | null): string {
   if (!d) return "—";
@@ -48,20 +49,7 @@ export default async function UploadersPage() {
               <td className={`${TD} font-mono text-xs`}>{u.mid.toString()}</td>
               <td className={TD + " text-text-emphasis"}>{u.name ?? "—"}</td>
               <td className={TD}>
-                <form action={toggleUploaderAction}>
-                  <input type="hidden" name="uploaderId" value={u.id.toString()} />
-                  <button
-                    type="submit"
-                    aria-pressed={u.enabled}
-                    className={`inline-flex h-6 items-center rounded-full px-2 text-xs transition-colors duration-short motion-reduce:transition-none ${
-                      u.enabled
-                        ? "bg-primary-100 font-medium text-secondary-100"
-                        : "border border-hairline text-text-tertiary hover:bg-primary-2"
-                    }`}
-                  >
-                    {u.enabled ? "启用" : "停用"}
-                  </button>
-                </form>
+                <UploaderToggle uploaderId={u.id.toString()} enabled={u.enabled} />
               </td>
               <td className={`${TD} font-mono text-xs`}>{u.lastBvid ?? "—"}</td>
               <td className={`${TD} whitespace-nowrap font-mono text-xs`}>{fmt(u.lastPubdate)}</td>
