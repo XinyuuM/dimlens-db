@@ -29,7 +29,7 @@ export function PvTypeFilter({ value, status }: { value: string; status: string 
         const qs = params.toString();
         router.push(`${pathname}${qs ? `?${qs}` : ""}`);
       }}
-      className="h-9 rounded-full border border-hairline bg-surface px-3 text-base text-text-secondary focus:border-primary-44 focus:outline-none"
+      className="select-chevron h-9 rounded-full border border-hairline bg-surface ps-3 pe-8 text-sm text-text-secondary transition-colors duration-short focus:border-primary-44 focus:outline-none motion-reduce:transition-none"
       aria-label="按类型筛选"
     >
       {TYPE_OPTIONS.map(([v, l]) => (

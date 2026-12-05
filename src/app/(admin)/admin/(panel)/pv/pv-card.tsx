@@ -93,7 +93,7 @@ export function PvCard({ pv }: { pv: PvCardData }) {
                 <select
                   name="episodeId"
                   defaultValue=""
-                  className="h-9 rounded-md border border-hairline bg-surface px-2 text-base text-text-emphasis focus:border-primary-44 focus:outline-none"
+                  className="select-chevron h-9 max-w-56 rounded-md border border-hairline bg-surface ps-2 pe-8 text-sm text-text-emphasis transition-colors duration-short focus:border-primary-44 focus:outline-none motion-reduce:transition-none"
                   aria-label="关联 OP / ED"
                 >
                   <option value="">不关联话</option>

@@ -28,7 +28,7 @@ export function SortSelect({ value }: { value: string }) {
       <select
         value={value}
         onChange={(e) => change(e.target.value)}
-        className="h-8 rounded-full border border-hairline bg-surface px-2.5 text-sm text-text-emphasis transition-colors duration-short ease-curve-a focus:border-primary-44 focus:outline-none motion-reduce:transition-none"
+        className="select-chevron h-8 rounded-full border border-hairline bg-surface ps-2.5 pe-8 text-sm text-text-emphasis transition-colors duration-short ease-curve-a focus:border-primary-44 focus:outline-none motion-reduce:transition-none"
       >
         {SORT_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>

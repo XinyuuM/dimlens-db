@@ -127,7 +127,7 @@ export const textareaCls =
   "w-full rounded-md border border-hairline bg-surface p-3 text-base leading-relaxed text-text-emphasis placeholder:text-text-tertiary transition-colors duration-short focus:border-primary-44 focus:outline-none motion-reduce:transition-none";
 
 export const selectCls =
-  "h-9 rounded-md border border-hairline bg-surface px-2.5 text-sm text-text-emphasis focus:border-primary-44 focus:outline-none";
+  "select-chevron h-9 rounded-md border border-hairline bg-surface px-2.5 pe-8 text-sm text-text-emphasis transition-colors duration-short focus:border-primary-44 focus:outline-none motion-reduce:transition-none";
 
 /** label 12px/500 置顶 + 错误/辅助说明 */
 export function FormField({
