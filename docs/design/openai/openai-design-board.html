@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenAI 设计风格提炼 · Design Board</title>
+<style>
+  :root {
+    --primary-2:#00000005; --primary-4:#0000000a; --primary-12:#0000001f;
+    --primary-44:#00000070; --primary-60:#0009; --primary-80:#000c; --primary-100:#000;
+    --secondary-100:#fff; --tertiary-100:#f1f1f1;
+    --background:#fff; --surface:#fff; --surface-2:#f9f9f9; --surface-3:#f3f3f3;
+    --text:#282828; --text-emphasis:#0d0d0d; --text-secondary:#5d5d5d; --text-tertiary:#595959;
+    --border:oklab(15.9066% 0 0/.1); --border-strong:oklab(15.9066% 0 0/.15); --border-subtle:oklab(15.9066% 0 0/.05);
+    --bg-primary-solid:#181818; --bg-primary-solid-hover:#303030; --ghost-hover:oklab(15.9066% 0 0/.08);
+    --hue-red:#ed6079; --hue-lime:#8fac39; --hue-magenta:#c759ab; --hue-blue:#29bdfd; --hue-yellow:#e2a727;
+    --accent:#00f;
+    --font-sans:"OpenAI Sans","OpenAI Sans Variable Scripts",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    --font-mono:"SF Mono",Consolas,"Liberation Mono",ui-monospace,Menlo,monospace;
+    --ease-primary:cubic-bezier(.17,.17,.3,1);
+    --ease-a:cubic-bezier(0,0,1,1);
+    --ease-e:cubic-bezier(.5,1.25,0,1);
+    --ease-out-cubic:cubic-bezier(.33,1,.68,1);
+    --radius-pill:2.5rem; --radius-lg:1rem; --radius-md:.38rem; --radius-sm:.25rem;
+  }
+  .dark {
+    --primary-2:#ffffff14; --primary-4:#ffffff1f; --primary-12:#fff3;
+    --primary-44:#ffffff70; --primary-60:#fff9; --primary-80:#fffc; --primary-100:#fff;
+    --secondary-100:#000; --tertiary-100:#1f1f1f;
+    --background:#000; --surface:#000; --surface-2:#1f1f1f; --surface-3:#333;
+    --text:#ccc; --text-emphasis:#fff; --text-secondary:#999; --text-tertiary:#999;
+    --border:#fff3; --border-strong:#ffffff70; --border-subtle:#ffffff1f;
+    --bg-primary-solid:#fff; --bg-primary-solid-hover:#ccc; --ghost-hover:#ffffff1f;
+    --accent:#4da3ff;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--background); color:var(--text);
+    font-family:var(--font-sans); font-size:17px; line-height:1.74994rem;
+    letter-spacing:-.01em; font-feature-settings:"liga" on,"calt" on;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:90rem; margin:0 auto; padding:0 24px; }
+  @media (min-width:768px){ .wrap { padding:0 32px; } }
+
+  /* 顶栏：固定 + 毛玻璃（实测 backdrop-filter blur(12px) + color-mix 86%） */
+  header {
+    position:sticky; top:0; z-index:50; height:54px;
+    display:flex; align-items:center; justify-content:space-between;
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    background:color-mix(in srgb, var(--background) 86%, transparent);
+    border-bottom:1px solid var(--border-subtle);
+  }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:500; color:var(--text-emphasis); text-decoration:none; }
+  .mark { width:22px; height:22px; border-radius:50%; background:var(--text-emphasis); position:relative; }
+  .mark::after { content:""; position:absolute; inset:6px; border-radius:50%; background:var(--background); }
+  .toggle {
+    display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 14px;
+    border-radius:var(--radius-pill); border:1px solid var(--border);
+    background:transparent; color:var(--text-emphasis); font:inherit; font-size:14px; font-weight:500;
+    cursor:pointer; transition:background-color .2s var(--ease-a), border-color .2s var(--ease-a);
+  }
+  .toggle:hover { background:var(--ghost-hover); }
+
+  h1 { font-size:clamp(2rem,calc(2rem + 2*((100vw - 23.4375rem)/66.5625)),4rem); line-height:clamp(2.28rem,calc(2.28rem + 1.72*((100vw - 23.4375rem)/66.5625)),4rem); letter-spacing:-.03em; font-weight:500; margin:56px 0 8px; color:var(--text-emphasis); }
+  .lede { font-size:17px; color:var(--text-secondary); max-width:68ch; margin:0 0 8px; }
+  .meta { font-family:var(--font-mono); font-size:12px; color:var(--text-tertiary); letter-spacing:0; }
+
+  section { margin:64px 0; }
+  h2 { font-size:clamp(1.5rem,calc(1.5rem + .375*((100vw - 23.4375rem)/66.5625)),1.875rem); line-height:1.98rem; letter-spacing:-.01em; font-weight:500; color:var(--text-emphasis); margin:0 0 6px; }
+  .sub { color:var(--text-secondary); font-size:14px; line-height:1.435rem; margin:0 0 24px; max-width:78ch; }
+  .card { border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface); padding:24px; }
+  .grid { display:grid; gap:16px; }
+  .g2 { grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); }
+  .g3 { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+  .g4 { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+  .span2 { grid-column:span 2; }
+  @media (max-width:900px){ .span2 { grid-column:auto; } }
+
+  /* 原则卡 */
+  .principle { border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; background:var(--surface); }
+  .principle .n { font-family:var(--font-mono); font-size:12px; color:var(--text-tertiary); }
+  .principle h3 { font-size:20px; line-height:1.5rem; font-weight:500; letter-spacing:-.01em; color:var(--text-emphasis); margin:8px 0 6px; }
+  .principle p { font-size:14px; line-height:1.435rem; color:var(--text-secondary); margin:0; }
+  code, .mono { font-family:var(--font-mono); font-size:13px; letter-spacing:0; }
+  .pillcode { background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:6px; padding:1px 6px; color:var(--text-emphasis); white-space:nowrap; }
+
+  /* 色板 */
+  .swatch { border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--surface); }
+  .swatch .chip { height:64px; }
+  .swatch .info { padding:8px 10px; font-family:var(--font-mono); font-size:11px; line-height:1.5; color:var(--text-secondary); }
+  .swatch .info b { display:block; color:var(--text-emphasis); font-weight:500; font-size:12px; }
+
+  /* 排版样张 */
+  .spec { border-top:1px solid var(--border); padding:18px 0; display:grid; grid-template-columns:160px 1fr; gap:24px; align-items:baseline; }
+  .spec .tag { font-family:var(--font-mono); font-size:11px; color:var(--text-tertiary); line-height:1.6; }
+  .spec .tag b { color:var(--text-emphasis); font-weight:500; display:block; font-size:12px; }
+  @media (max-width:640px){ .spec { grid-template-columns:1fr; gap:6px; } }
+
+  /* 组件 */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px;
+         height:36px; padding:0 20px; border-radius:var(--radius-pill);
+         font-size:14px; font-weight:500; line-height:1; text-decoration:none; cursor:pointer;
+         border:1px solid transparent; font-family:inherit;
+         transition:background-color .2s var(--ease-a), color .2s var(--ease-a), border-color .2s var(--ease-a); }
+  .btn-primary { background:var(--bg-primary-solid); color:var(--secondary-100); }
+  .btn-primary:hover { background:var(--bg-primary-solid-hover); }
+  .btn-primary:disabled { background:var(--primary-4); color:var(--primary-60); }
+  .btn-ghost { background:transparent; color:var(--text-emphasis); border-color:var(--primary-12); height:40px; padding:0 12px; }
+  .btn-ghost:hover { background:var(--primary-4); }
+  .btn:focus-visible, .oai-input:focus-visible, .toggle:focus-visible { outline:2px solid var(--primary-12); outline-offset:2px; }
+
+  .oai-input { width:100%; max-width:320px; height:40px; padding:10px 24px;
+    border:1px solid var(--border); border-radius:9999px; background:transparent;
+    color:var(--text-emphasis); font-family:inherit; font-size:16px; transition:border-color .2s var(--ease-a); }
+  .oai-input::placeholder { color:var(--text-tertiary); }
+  .oai-input:focus { outline:none; border-color:var(--text-emphasis); }
+
+  .badge { display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:9999px;
+           background:var(--surface-3); color:var(--text-secondary); font-size:12px; font-weight:500; }
+  .dot { width:6px; height:6px; border-radius:50%; display:inline-block; margin-right:6px; background:var(--hue-lime); }
+
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-weight:500; color:var(--text-tertiary); font-size:12px; padding:8px 12px; border-bottom:1px solid var(--border); }
+  td { padding:10px 12px; border-bottom:1px solid var(--border-subtle); color:var(--text); }
+  tr:hover td { background:var(--ghost-hover); }
+
+  pre { background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:8px;
+        padding:16px; overflow-wrap:anywhere; white-space:pre-wrap; font-family:var(--font-mono); font-size:13px; line-height:1.6; color:var(--text); margin:0; }
+
+  /* 缓动曲线 */
+  .curve { border:1px solid var(--border); border-radius:8px; padding:12px; background:var(--surface); }
+  .curve svg { width:100%; height:120px; display:block; }
+  .curve .cap { font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-top:6px; line-height:1.5; }
+  .curve .cap b { color:var(--text-emphasis); font-weight:500; display:block; }
+
+  .ruler { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+  .rbox { height:44px; background:var(--surface-3); border:1px solid var(--border); }
+  .rlabel { font-family:var(--font-mono); font-size:11px; color:var(--text-tertiary); }
+
+  .laybar { height:34px; border-radius:6px; background:var(--surface-3); border:1px solid var(--border); position:relative; margin-bottom:10px; }
+  .laybar span { position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--text-emphasis) 8%, transparent); border-left:1px dashed var(--primary-44); border-right:1px dashed var(--primary-44); font-family:var(--font-mono); font-size:10px; color:var(--text-secondary); padding:6px 8px; }
+  footer { border-top:1px solid var(--border); margin-top:80px; padding:32px 0 64px; color:var(--text-tertiary); font-size:13px; }
+  .hairline { height:1px; background:var(--border); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:100%">
+    <a class="brand" href="#top"><span class="mark"></span><span>OpenAI Design Board</span></a>
+    <button class="toggle" id="themeBtn" type="button"><span id="themeIcon">◐</span><span id="themeLabel">深色</span></button>
+  </div>
+</header>
+
+<div class="wrap" id="top">
+  <h1>OpenAI 官网设计风格提炼</h1>
+  <p class="lede">全部数值来自 openai.com 三个页面共 246 个样式表（4.3 MB）的 <code>:root</code> 权威变量实测提取，不是印象总结。切换右上角可以对比明暗两套主题——注意主色阶是整条反色的。</p>
+  <p class="meta">采样：openai.com/ · /research/ · /api/ ｜ 采集日期 2026-12-05</p>
+
+  <section>
+    <h2>一、五条设计原则</h2>
+    <p class="sub">OpenAI 的"好看"来自减法：一个墨色原点、一套透明度阶梯、两种字重、几乎线性的短动效。</p>
+    <div class="grid g2">
+      <div class="principle"><span class="n">01</span><h3>一个原点，层级靠透明度</h3><p>主色阶是同一个黑按 7 档透明度（2/4/12/44/60/80/100）表达层级，而不是新增色相。</p></div>
+      <div class="principle"><span class="n">02</span><h3>层级靠 size + tracking</h3><p>所有标题字重都是 500，靠字号与 -0.01em~-0.03em 负字距拉开层级，天然显轻。</p></div>
+      <div class="principle"><span class="n">03</span><h3>流体 clamp，区间写死</h3><p>所有标题在 375px → 1440px 之间线性插值，只有一个真正的布局断点 1020px。</p></div>
+      <div class="principle"><span class="n">04</span><h3>动效快且尊重无障碍</h3><p>默认 0.2s，主曲线 cubic-bezier(.17,.17,.3,1)，全部带 motion-reduce:transition-none。</p></div>
+      <div class="principle"><span class="n">05</span><h3>描边用 oklab 透明度</h3><p>边框是 oklab(15.9066% 0 0/.1)，任何底色上都等效，主题切换不必重调灰阶。</p></div>
+      <div class="principle"><span class="n">06</span><h3>卡片靠描边，不靠阴影</h3><p>阴影只给浮层；卡片是 1px 发丝描边 + 几乎不可见的 0 1px 3px。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>二、主色阶（7 档墨色透明度）</h2>
+    <p class="sub">亮色下是黑，暗色下整条反转为白。品牌蓝并不存在，只有状态色才用色相。</p>
+    <div class="grid g4" id="primaryLadder"></div>
+  </section>
+
+  <section>
+    <h2>三、中性面与描边</h2>
+    <p class="sub">描边用 oklab 透明度而不是固定灰，所以同一套变量在明暗两套主题下都成立。</p>
+    <div class="grid g4" id="neutralLadder"></div>
+  </section>
+
+  <section>
+    <h2>四、语义色（少用）</h2>
+    <p class="sub">色相只在"状态 / 分类"语义上出现；全站没有品牌蓝主色，分类色只存在于图表与状态点。</p>
+    <div class="grid g4" id="hueLadder"></div>
+  </section>
+
+  <section>
+    <h2>五、排版刻度</h2>
+    <p class="sub">正文字重 400，标题与按钮一律 500，字号越大字距越紧。下面每一行都是真实取值。</p>
+    <div id="typeScale"></div>
+  </section>
+
+  <section>
+    <h2>六、组件配方</h2>
+    <p class="sub">按钮是胶囊形 2.5rem 圆角、36px 高、14px/500 文字；hover 是"变淡"而不是"变亮"。</p>
+    <div class="grid g3">
+      <div class="card">
+        <p class="rlabel">主按钮 / 幽灵按钮 / 禁用</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+          <button class="btn btn-primary">Try ChatGPT</button>
+          <button class="btn btn-ghost">View all</button>
+          <button class="btn btn-primary" disabled>Disabled</button>
+        </div>
+        <pre style="margin:0">bg-primary-100 text-secondary-100
+rounded-[2.5rem] h-9 px-5 text-cta
+hover:bg-primary-80
+focus:outline-primary-12
+disabled:bg-primary-4 disabled:text-primary-60</pre>
+      </div>
+      <div class="card">
+        <p class="rlabel">输入框（16px 起步，避免 iOS 聚焦缩放）</p>
+        <div style="margin:12px 0"><input class="oai-input" placeholder="Search…" /></div>
+        <pre style="margin:0">rounded-full bg-transparent
+py-2.5 ps-12 pe-6 text-[16px]
+h-10 border border-hairline
+focus:border-emphasis</pre>
+      </div>
+      <div class="card">
+        <p class="rlabel">徽标 / 状态点</p>
+        <div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">
+          <span class="badge"><span class="dot"></span>已入库</span>
+          <span class="badge">待审核</span>
+          <span class="badge">12 条</span>
+        </div>
+        <p style="font-size:14px;color:var(--text-secondary);margin:0">hover 时兄弟项变暗用 <span class="pillcode">:has(&gt;li:hover)</span> 实现，不需要 JS。</p>
+      </div>
+      <div class="card span2">
+        <p class="rlabel">数据表（发丝描边 + hover 淡底）</p>
+        <table style="margin-top:8px">
+          <thead><tr><th>批次</th><th>来源</th><th>条目</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>#2026-0417</td><td>Bangumi</td><td>1,284</td><td><span class="badge"><span class="dot"></span>已入库</span></td></tr>
+            <tr><td>#2026-0418</td><td>Bilibili PV</td><td>312</td><td><span class="badge">待审核</span></td></tr>
+            <tr><td>#2026-0419</td><td>手动导入</td><td>47</td><td><span class="badge">待审核</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>七、动效</h2>
+    <p class="sub">默认 0.2s，几乎只用三条曲线。下面的曲线由 cubic-bezier 实参数实时绘制。</p>
+    <div class="grid g4" id="curves"></div>
+    <p class="sub" style="margin-top:20px">时长刻度：0.1s fast · <b>0.2s short（默认）</b> · 0.3s medium · 0.4s long · 0.64s sidebar · 延迟 0.1 / 0.3 / 0.8s</p>
+  </section>
+
+  <section>
+    <h2>八、圆角、阴影与布局</h2>
+    <p class="sub">卡片靠描边；阴影只给浮层。容器最大宽 1440px，正文栏 1088px，顶栏 54px。</p>
+    <div class="grid g2">
+      <div class="card">
+        <p class="rlabel">圆角</p>
+        <div class="ruler"><div class="rbox" style="width:88px;border-radius:.125rem"></div><span class="rlabel">xs 2px</span></div>
+        <div class="ruler"><div class="rbox" style="width:88px;border-radius:.25rem"></div><span class="rlabel">sm 4px</span></div>
+        <div class="ruler"><div class="rbox" style="width:88px;border-radius:.38rem"></div><span class="rlabel">md 6px</span></div>
+        <div class="ruler"><div class="rbox" style="width:88px;border-radius:1rem"></div><span class="rlabel">lg 16px</span></div>
+        <div class="ruler"><div class="rbox" style="width:88px;border-radius:2rem"></div><span class="rlabel">xl 32px</span></div>
+        <div class="ruler"><div class="rbox" style="width:88px;border-radius:2.5rem"></div><span class="rlabel">pill 40px（按钮）</span></div>
+      </div>
+      <div class="card">
+        <p class="rlabel">布局刻度</p>
+        <div class="laybar" style="width:100%"><span style="left:0;right:0;border:none;background:transparent;padding:6px 0">max-width 90rem / 1440px · px-6(24px) → md:px-8(32px)</span></div>
+        <div class="laybar" style="width:75%"><span style="left:0;right:0;border:none;background:transparent;padding:6px 0">正文栏 68rem / 1088px（gutter ≥ 20px）</span></div>
+        <div class="laybar" style="width:42%"><span style="left:0;right:0;border:none;background:transparent;padding:6px 0">sm 32.5rem / 520px</span></div>
+        <p class="rlabel" style="margin-top:14px">阴影：0 1px 2px #00000026 · 0 1px 3px #0003 · 0 10px 30px #0000000d（仅浮层）</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>数据来源：openai.com 三个页面的 246 个 CSS chunk（4.3 MB）实测提取，仅采纳 <code>:root</code> 作用域权威值。<br/>
+    OpenAI Sans 为 OpenAI 专有字体，本页使用系统字体栈替代；色值与尺寸可用于实现参考。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  var label = document.getElementById('themeLabel');
+  var icon = document.getElementById('themeIcon');
+  function sync() {
+    var dark = root.classList.contains('dark');
+    label.textContent = dark ? '浅色' : '深色';
+    icon.textContent = dark ? '☀' : '◐';
+    render();
+  }
+  btn.addEventListener('click', function () { root.classList.toggle('dark'); sync(); });
+
+  function swatches(el, items) {
+    el.innerHTML = items.map(function (it) {
+      return '<div class="swatch"><div class="chip" style="background:' + it.v + '"></div>' +
+             '<div class="info"><b>' + it.n + '</b>' + it.v + '</div></div>';
+    }).join('');
+  }
+
+  function render() {
+    var cs = getComputedStyle(root);
+    var v = function (n) { return cs.getPropertyValue(n).trim(); };
+
+    swatches(document.getElementById('primaryLadder'), [
+      { n: 'primary-2', v: v('--primary-2') }, { n: 'primary-4', v: v('--primary-4') },
+      { n: 'primary-12', v: v('--primary-12') }, { n: 'primary-44', v: v('--primary-44') },
+      { n: 'primary-60', v: v('--primary-60') }, { n: 'primary-80', v: v('--primary-80') },
+      { n: 'primary-100', v: v('--primary-100') }
+    ]);
+    swatches(document.getElementById('neutralLadder'), [
+      { n: 'background', v: v('--background') }, { n: 'surface-2', v: v('--surface-2') },
+      { n: 'surface-3', v: v('--surface-3') }, { n: 'border', v: v('--border') },
+      { n: 'border-strong', v: v('--border-strong') }, { n: 'border-subtle', v: v('--border-subtle') },
+      { n: 'text-emphasis', v: v('--text-emphasis') }, { n: 'text-secondary', v: v('--text-secondary') }
+    ]);
+    swatches(document.getElementById('hueLadder'), [
+      { n: 'hue-red', v: v('--hue-red') }, { n: 'hue-blue', v: v('--hue-blue') },
+      { n: 'hue-lime', v: v('--hue-lime') }, { n: 'hue-magenta', v: v('--hue-magenta') },
+      { n: 'hue-yellow', v: v('--hue-yellow') }, { n: 'accent', v: v('--accent') }
+    ]);
+  }
+
+  var TYPE = [
+    ['display', 'clamp(4rem → 7rem)', '64 → 112px', '-0.02em', 500, '让抽象概念显得具体'],
+    ['h1', 'clamp(2rem → 4rem)', '32 → 64px', '-0.03em', 500, '页面主标题'],
+    ['h2', 'clamp(2rem → 3rem)', '32 → 48px', '-0.03em → -0.01em', 500, '分区标题'],
+    ['h2.5', 'clamp(1.5rem → 2.38rem)', '24 → 38px', '-0.02em', 500, '卡片标题'],
+    ['h3', 'clamp(1.5rem → 1.875rem)', '24 → 30px', '-0.01em', 500, '小节标题'],
+    ['h4', 'clamp(1.25rem → 1.375rem)', '20 → 22px', '-0.01em', 500, '卡片内标题'],
+    ['p1', '1.0625rem / 1.74994rem', '17px / 28px', '-0.01em', 400, '正文'],
+    ['p2', '0.875rem / 1.435rem', '14px / 23px', '-0.01em', 400, '次要说明、表格'],
+    ['meta', '0.875rem / 1.225rem', '14px / 19.6px', '0', 500, '元信息'],
+    ['cta', '0.875rem / 0.875rem', '14px / 14px', '0', 500, '按钮文字']
+  ];
+  document.getElementById('typeScale').innerHTML = TYPE.map(function (t) {
+    var fs = t[0] === 'display' ? 'clamp(2.4rem, 5vw, 3.2rem)' :
+             t[0] === 'h1' ? 'clamp(1.9rem, 3.6vw, 2.6rem)' :
+             t[0] === 'h2' ? 'clamp(1.6rem, 3vw, 2.1rem)' :
+             t[0] === 'h2.5' ? 'clamp(1.35rem, 2.4vw, 1.7rem)' :
+             t[0] === 'h3' ? '24px' : t[0] === 'h4' ? '20px' :
+             t[0] === 'p1' ? '17px' : '14px';
+    var lh = t[0] === 'p1' ? '1.74994rem' : t[0] === 'p2' ? '1.435rem' : t[0] === 'cta' ? '1' : '1.35';
+    var tr = t[3];
+    return '<div class="spec"><div class="tag"><b>' + t[0] + '</b>' + t[1] + '<br/>' + t[2] + '<br/>track ' + tr + ' / w' + t[4] + '</div>' +
+      '<div style="font-size:' + fs + ';line-height:' + lh + ';letter-spacing:' + tr + ';font-weight:' + t[4] + ';color:var(--text-emphasis)">' + t[5] + '</div></div>';
+  }).join('');
+
+  function bezierPath(x1, y1, x2, y2, w, h) {
+    var p = [];
+    for (var i = 0; i <= 60; i++) {
+      var t = i / 60, mt = 1 - t;
+      var x = 3*mt*mt*t*x1 + 3*mt*t*t*x2 + t*t*t;
+      var y = 3*mt*mt*t*y1 + 3*mt*t*t*y2 + t*t*t;
+      p.push((x*w).toFixed(2) + ',' + ((1-y)*h).toFixed(2));
+    }
+    return 'M' + p.join(' L');
+  }
+  var CURVES = [
+    ['primary', 'cubic-bezier(.17,.17,.3,1)', .17,.17,.3,1, '进场 / 弹层 / 遮罩'],
+    ['curve-a', 'cubic-bezier(0,0,1,1)', 0,0,1,1, '按钮 / 链接 hover'],
+    ['curve-e', 'cubic-bezier(.5,1.25,0,1)', .5,1.25,0,1, '回弹（overshoot）'],
+    ['out-cubic', 'cubic-bezier(.33,1,.68,1)', .33,1,.68,1, '展开 / 收起']
+  ];
+  document.getElementById('curves').innerHTML = CURVES.map(function (c) {
+    var W = 120, H = 120;
+    var d = bezierPath(c[2], c[3], c[4], c[5], W, H);
+    return '<div class="curve"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<path d="M0,' + H + ' L0,0" stroke="var(--border-strong)" stroke-width="1" fill="none"/>' +
+      '<path d="M0,' + H + ' L' + W + ',0" stroke="var(--border-strong)" stroke-width="1" fill="none"/>' +
+      '<path d="' + d + '" stroke="var(--text-emphasis)" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="0" cy="' + H + '" r="2.5" fill="var(--text-emphasis)"/>' +
+      '<circle cx="' + W + '" cy="0" r="2.5" fill="var(--text-emphasis)"/></svg>' +
+      '<div class="cap"><b>' + c[0] + '</b>' + c[1] + '<br/>' + c[6] + '</div></div>';
+  }).join('');
+
+  sync();
+})();
+</script>
+</body>
+</html>
