@@ -8,6 +8,8 @@
 //   node scripts/sync-bangumi-rating.mjs                 # 全量（所有含 bangumi 映射的条目）
 //   node scripts/sync-bangumi-rating.mjs --limit 5       # 试运行：只取前 5 条
 //   node scripts/sync-bangumi-rating.mjs --ids 84,73     # 指定内部条目 id（逗号分隔）
+//   node scripts/sync-bangumi-rating.mjs --season current  # 只同步当季条目（按北京时间推导季度）
+//   node scripts/sync-bangumi-rating.mjs --season 2026-Q4  # 只同步指定季度（可与 --limit/--ids 叠加）
 //   node scripts/sync-bangumi-rating.mjs --interval 800  # 请求间隔 ms（默认 500）
 //
 // bgm.tv 需代理可达（Node ≥ 24 内置代理支持）：
@@ -46,6 +48,9 @@ const IDS = (argValue('--ids') ?? '')
   .filter(Boolean)
   .map((s) => BigInt(s))
 const INTERVAL = Math.max(Number(argValue('--interval')) || 500, 200)
+// --season：current = 按北京时间推导当季；YYYY-QN = 指定季度。评分/收藏在播出当季变动最快，
+// 旧季度基本冻结，常态只需同步当季以降低 bgm.tv API 压力；不带 --season 仍为全量
+const SEASON = argValue('--season')
 
 // Bangumi 要求自述式 User-Agent，否则 403
 const UA = process.env.BGM_USER_AGENT || 'dimlens/db-sync (+https://dimlens.example; mailto:admin@dimlens.example)'
@@ -101,12 +106,44 @@ const prisma = new PrismaClient()
 try {
   const startedAt = new Date()
 
+  // 解析 --season → season.id（季度不存在直接退出，避免误跑全量）
+  let seasonId
+  if (SEASON) {
+    let year
+    let quarter
+    if (SEASON === 'current') {
+      const bj = new Date(Date.now() + 8 * 3600e3) // UTC+8 北京时间
+      const month = bj.getUTCMonth() + 1
+      year = bj.getUTCFullYear()
+      quarter = month <= 3 ? 1 : month <= 6 ? 2 : month <= 9 ? 3 : 4
+    } else {
+      const m = SEASON.match(/^(\d{4})-Q([1-4])$/)
+      if (!m) {
+        console.error(`--season 需为 current 或 YYYY-QN（如 2026-Q4），收到：${SEASON}`)
+        process.exit(1)
+      }
+      year = Number(m[1])
+      quarter = Number(m[2])
+    }
+    const season = await prisma.season.findUnique({ where: { year_quarter: { year, quarter } } })
+    if (!season) {
+      console.error(`季度 ${year}-Q${quarter} 不在 season 表中，请先确认导入批次的季度`)
+      process.exit(1)
+    }
+    seasonId = season.id
+  }
+
   const where = {
     source: 'bangumi',
     entityType: 'subject',
     ...(IDS.length ? { entityId: { in: IDS } } : {}),
   }
   let maps = await prisma.externalIdMap.findMany({ where, orderBy: { entityId: 'asc' } })
+  if (seasonId !== undefined) {
+    const inSeason = await prisma.subject.findMany({ where: { seasonId }, select: { id: true } })
+    const allow = new Set(inSeason.map((s) => s.id.toString()))
+    maps = maps.filter((m) => allow.has(m.entityId.toString()))
+  }
   if (LIMIT > 0) maps = maps.slice(0, LIMIT)
 
   const subjects = await prisma.subject.findMany({
@@ -119,7 +156,7 @@ try {
   const exists = new Set(subjects.map((s) => s.id.toString()))
   maps = maps.filter((m) => exists.has(m.entityId.toString()))
 
-  console.log(`待同步 ${maps.length} 条（间隔 ${INTERVAL}ms）`)
+  console.log(`待同步 ${maps.length} 条 · 季 ${SEASON ?? '全部'}（间隔 ${INTERVAL}ms）`)
 
   let ok = 0
   let skip = 0
