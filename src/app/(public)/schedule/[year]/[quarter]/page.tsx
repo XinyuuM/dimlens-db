@@ -10,7 +10,9 @@ import { CoverImage } from "@/components/cover-image";
 import { EmptyState, PageHeader } from "@/components/ui";
 import {
   WEEKDAY_CN,
+  airTimeToBeijingMinutes,
   beijingNow,
+  formatAirMeta,
   formatDateCn,
   formatAirTimeBJ,
   quarterWord,
@@ -35,9 +37,9 @@ function str(v: string | string[] | undefined): string | undefined {
   return typeof v === "string" ? v : undefined;
 }
 
-/** 空气时间分钟序（null 沉底） */
+/** 展示排序键：按北京时间分钟（深夜番 JST 00–01 点跨回前一日 23 点段，沉到列尾），null 沉底 */
 function timeKey(d: { airTime: Date | null }): number {
-  return d.airTime ? d.airTime.getTime() / 60000 : Number.POSITIVE_INFINITY;
+  return airTimeToBeijingMinutes(d.airTime) ?? Number.POSITIVE_INFINITY;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -71,13 +73,13 @@ export default async function SeasonSchedulePage({ params, searchParams }: Props
   const scheduled = subjects.filter((s) => s.airWeekday != null);
   const untimed = subjects.filter((s) => s.airWeekday == null);
 
-  // 视图链接构造：保留 sort
+  // 视图链接构造：保留 sort；必须给绝对路径（href="" 会带上当前 query，导致无法从 list/calendar 切回周历）
   const viewHref = (v: string) => {
     const p = new URLSearchParams();
     if (v !== "week") p.set("view", v);
     if (sort !== "weekday") p.set("sort", sort);
     const qs = p.toString();
-    return qs ? `?${qs}` : "";
+    return `/schedule/${year}/${quarter}${qs ? `?${qs}` : ""}`;
   };
 
   // list 视图排序
@@ -161,6 +163,7 @@ export default async function SeasonSchedulePage({ params, searchParams }: Props
               subject={s}
               franchise={s.franchiseMembers[0]}
               priority={i < 5}
+              metaLine={formatAirMeta(s)}
             />
           ))}
         </div>
@@ -246,11 +249,11 @@ function WeekView({
                 }`}
               >
                 {WEEKDAY_CN[w]}
-                {isToday && <span className="ms-1">·</span>}
+                {isToday && <span className="ms-1">· 今日</span>}
               </p>
               <div className="flex flex-col gap-2">
                 {items.map((s) => (
-                  <WeekCellCard key={s.id} subject={s} highlight={isToday} />
+                  <WeekCellCard key={s.id} subject={s} />
                 ))}
                 {items.length === 0 && (
                   <p className="px-1 py-2 text-center text-xs text-text-tertiary">—</p>
@@ -264,14 +267,12 @@ function WeekView({
   );
 }
 
-function WeekCellCard({ subject, highlight }: { subject: WeekSubject; highlight: boolean }) {
+function WeekCellCard({ subject }: { subject: WeekSubject }) {
   const time = formatAirTimeBJ(subject.airTime);
   return (
     <Link
       href={`/anime/${subject.slug}`}
-      className={`group flex gap-2 rounded-md p-1.5 transition-colors duration-short ease-curve-a hover:bg-primary-2 motion-reduce:transition-none ${
-        highlight ? "bg-primary-2" : ""
-      }`}
+      className="group flex gap-2 rounded-md p-1.5 transition-colors duration-short ease-curve-a hover:bg-primary-2 motion-reduce:transition-none"
     >
       <div className="relative aspect-2/3 w-16 shrink-0 overflow-hidden rounded border border-hairline bg-surface-tertiary">
         <CoverImage

@@ -63,7 +63,8 @@ export function airTimeToBeijingMinutes(airTime: Date | null | undefined): numbe
   if (!airTime) return null;
   const minutes = Math.round(airTime.getTime() / 60000);
   if (minutes < 0 || minutes > 24 * 60 * 35) return null; // 容错：异常 TIME 值
-  return minutes - 60; // JST → BJT 固定 -1h
+  const bj = minutes - 60; // JST → BJT 固定 -1h
+  return bj < 0 ? bj + 1440 : bj; // 深夜番 JST 00:00–00:59 → 北京时间前一天 23 点段
 }
 
 /** 「24:30」样式（允许小时 ≥24） */

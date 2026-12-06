@@ -44,11 +44,14 @@ export function SubjectCard({
   franchise,
   priority,
   summaryLine,
+  metaLine,
 }: {
   subject: CardSubject;
   franchise?: FranchiseInfo;
   priority?: boolean;
   summaryLine?: string | null;
+  /** 次行 meta（如「2026年10月4日 · 周日 00:30（北京时间）」）；缺省回退首播日期/未定档 */
+  metaLine?: string | null;
 }) {
   return (
     <article className="group flex flex-col">
@@ -81,7 +84,7 @@ export function SubjectCard({
       </Link>
       <CardBadges medium={subject.medium} franchise={franchise} />
       <p className="mt-1 text-xs text-text-tertiary">
-        {subject.date ? formatDateDash(subject.date) : "未定档"}
+        {metaLine || (subject.date ? formatDateDash(subject.date) : "未定档")}
       </p>
       {summaryLine && (
         <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-text-tertiary">
