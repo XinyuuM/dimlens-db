@@ -1,6 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getLatestAnnouncements, getLatestResearchPosts, getTodaySubjects } from "@/lib/queries/public";
+import {
+  getFeaturedResearchPost,
+  getLatestAnnouncements,
+  getLatestResearchPosts,
+  getTodaySubjects,
+} from "@/lib/queries/public";
+import { extractPlainText } from "@/lib/markdown";
 import { TodayCard } from "@/components/today-card";
 import { EmptyState } from "@/components/ui";
 import { formatDateCn, quarterToSlug } from "@/lib/format";
@@ -13,11 +19,14 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [{ season, isFallback, subjects }, notices, posts] = await Promise.all([
+  const [{ season, isFallback, subjects }, notices, posts, featured] = await Promise.all([
     getTodaySubjects(),
     getLatestAnnouncements(3),
     getLatestResearchPosts(4),
+    getFeaturedResearchPost(),
   ]);
+  // 阅读时长：中文约 400 字/分钟，至少 1 分钟
+  const readMinutes = featured ? Math.max(1, Math.round(extractPlainText(featured.contentMd, Infinity).length / 400)) : 0;
   const bjDate = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
     month: "numeric",
@@ -28,6 +37,30 @@ export default async function HomePage() {
 
   return (
     <div className="container-gutter py-10 max-md:py-6">
+      {/* 顶部大 banner（OpenAI 官网 featured 卡样式）：16:9 媒体区 + text-h2 大标题 + meta 行，整卡可点 */}
+      {featured && (
+        <section aria-label="精选文章" className="mb-12">
+          <Link href={`/research/${featured.slug}`} className="group block w-full">
+            <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-md bg-primary-12">
+              <span
+                aria-hidden
+                className="text-[clamp(6rem,14vw,11rem)] leading-none font-medium text-primary-60 transition-transform duration-medium ease-curve-c select-none group-hover:scale-[1.03] motion-reduce:transition-none"
+              >
+                研
+              </span>
+            </div>
+            <div className="pt-4">
+              <div className="mb-4 text-h2 text-text-emphasis">{featured.title}</div>
+              <p className="flex flex-wrap gap-x-3 gap-y-2 text-meta">
+                <span className="text-text-emphasis">研究</span>
+                <time className="text-nowrap text-primary-60">{formatDateCn(featured.publishedAt)}</time>
+                <span className="text-nowrap text-primary-60">约 {readMinutes} 分钟阅读</span>
+              </p>
+            </div>
+          </Link>
+        </section>
+      )}
+
       <div className="mb-6">
         <h1 className="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-medium leading-tight tracking-[-0.015em] text-text-emphasis">
           今日放送

@@ -457,6 +457,15 @@ export const getLatestResearchPosts = cache(async (take = 4) => {
   });
 });
 
+// 首页顶部大 banner：最新一篇已发布研究博文（含正文用于估算阅读时长）
+export const getFeaturedResearchPost = cache(async () => {
+  return prisma.researchPost.findFirst({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, slug: true, title: true, contentMd: true, publishedAt: true },
+  });
+});
+
 export const getPublishedResearchPost = cache(async (slug: string) => {
   return prisma.researchPost.findFirst({
     where: { slug, status: "published" },
