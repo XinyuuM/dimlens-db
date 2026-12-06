@@ -69,6 +69,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-1.5 border-t border-hairline pt-6 text-xs leading-relaxed text-text-tertiary max-md:mt-9">
+          <p>© 2026 DimLens · XinyuuDB · H萌 保留所有权利</p>
           <p>
             条目元数据与评分来自
             <a
@@ -91,6 +92,25 @@ export function SiteFooter() {
             ，版权归原制作委员会所有。
           </p>
           <p>条目播出的「天 / 时间」均已转换为北京时间（UTC+8）。</p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a
+              href="https://beian.miit.gov.cn/"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors duration-short ease-curve-a hover:text-text-secondary motion-reduce:transition-none"
+            >
+              鄂ICP备2025165652号-2
+            </a>
+            <a
+              href="https://beian.mps.gov.cn/#/query/webSearch?code=42132102000211"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 transition-colors duration-short ease-curve-a hover:text-text-secondary motion-reduce:transition-none"
+            >
+              <Image src="/beian.png" alt="" width={14} height={16} />
+              鄂公网安备42132102000211号
+            </a>
+          </p>
         </div>
       </div>
     </footer>
