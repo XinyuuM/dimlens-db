@@ -1,6 +1,6 @@
 "use client";
 
-// 研究博文编辑器（§8.13）：布局与操作排同公告编辑器；标题 / slug（自动建议）/ 正文 + 实时预览（debounce 450ms）
+// 研究博文编辑器（§8.13）：布局与操作排同公告编辑器；标题 / slug（自动建议）/ 封面图（banner 16:9 + 方卡 1:1 预览）/ 正文 + 实时预览（debounce 450ms）
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import {
   deleteResearchPostAction,
@@ -17,6 +17,7 @@ export function ResearchEditor({
   postId, // "" = 新建
   title,
   slug,
+  coverUrl,
   contentMd,
   status,
   publishedAt,
@@ -24,6 +25,7 @@ export function ResearchEditor({
   postId: string;
   title: string;
   slug: string;
+  coverUrl: string | null;
   contentMd: string;
   status: string;
   publishedAt: string | null;
@@ -71,6 +73,9 @@ export function ResearchEditor({
     }, 450);
   };
 
+  // 封面图草稿：输入即预览两种裁切（16:9 banner / 1:1 方卡）；key 随 URL 变化重建以复位加载失败隐藏
+  const [coverDraft, setCoverDraft] = useState(coverUrl ?? "");
+
   const feedback = statusState ?? saveState; // 发布 / 撤回结果优先展示
   const slugValue = slug;
   const suggested = title
@@ -105,6 +110,48 @@ export function ResearchEditor({
             placeholder={suggested || "research-slug"}
           />
         </FormField>
+        <FormField
+          label="封面图 URL"
+          htmlFor="res-cover"
+          hint="选填；http(s) 链接。首页 banner 按 16:9、研究区块方形卡片按 1:1 居中裁切展示"
+          error={saveState && !saveState.ok ? saveState.fieldErrors?.coverUrl : undefined}
+        >
+          <input
+            id="res-cover"
+            name="coverUrl"
+            defaultValue={coverUrl || undefined}
+            maxLength={1024}
+            className={`${inputCls} font-mono`}
+            placeholder="https://…"
+            onChange={(e) => setCoverDraft(e.target.value)}
+          />
+        </FormField>
+        {coverDraft && (
+          <div className="flex items-start gap-3" aria-label="封面预览">
+            <div className="relative aspect-video w-44 overflow-hidden rounded-md bg-surface-tertiary">
+              <img
+                key={`wide-${coverDraft}`}
+                src={coverDraft}
+                alt="banner 裁切预览"
+                className="size-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
+            <div className="relative aspect-square w-24 overflow-hidden rounded-md bg-surface-tertiary">
+              <img
+                key={`sq-${coverDraft}`}
+                src={coverDraft}
+                alt="方形卡片裁切预览"
+                className="size-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
+          </div>
+        )}
         <FormField
           label="正文（Markdown）"
           htmlFor="res-content"

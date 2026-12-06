@@ -447,12 +447,12 @@ export const getPublishedResearchPosts = cache(async () => {
   });
 });
 
-// 首页「研究」区块（OpenAI 最新动态行样式，无封面 → primary-12 占位方块）
+// 首页「研究」区块（OpenAI 最新动态行样式，方形封面卡）
 export const getLatestResearchPosts = cache(async (take = 4) => {
   return prisma.researchPost.findMany({
     where: { status: "published" },
     orderBy: { publishedAt: "desc" },
-    select: { id: true, slug: true, title: true, publishedAt: true },
+    select: { id: true, slug: true, title: true, coverUrl: true, publishedAt: true },
     take,
   });
 });
@@ -462,7 +462,7 @@ export const getFeaturedResearchPost = cache(async () => {
   return prisma.researchPost.findFirst({
     where: { status: "published" },
     orderBy: { publishedAt: "desc" },
-    select: { id: true, slug: true, title: true, contentMd: true, publishedAt: true },
+    select: { id: true, slug: true, title: true, contentMd: true, coverUrl: true, publishedAt: true },
   });
 });
 

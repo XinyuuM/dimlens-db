@@ -16,6 +16,8 @@ function revalidateResearchPost(slug: string | null) {
   revalidatePath("/admin/research");
   revalidatePath("/admin");
   revalidatePath("/research");
+  // 首页顶部 banner 与研究区块展示博文（v1.8/v1.9），发布/撤回需即时生效
+  revalidatePath("/");
   if (slug) revalidatePath(`/research/${slug}`);
 }
 
@@ -27,10 +29,17 @@ export async function saveResearchPostAction(_prev: Msg | null, formData: FormDa
   const title = String(formData.get("title") ?? "").trim();
   const slug = String(formData.get("slug") ?? "").trim();
   const contentMd = String(formData.get("contentMd") ?? "");
+  const coverUrl = String(formData.get("coverUrl") ?? "").trim();
 
   if (!title || title.length > 191) return actionErr("validation", "标题必填且不超过 191 字", { title: "必填（1–191 字）" });
   if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return actionErr("validation", "slug 必填，仅允许小写字母、数字与连字符", { slug: "格式错误" });
+  }
+  if (coverUrl && !/^https?:\/\/\S+$/.test(coverUrl)) {
+    return actionErr("validation", "封面图必须为 http(s) 链接", { coverUrl: "格式错误" });
+  }
+  if (coverUrl.length > 1024) {
+    return actionErr("validation", "封面图 URL 过长（≤1024 字符）", { coverUrl: "过长" });
   }
   if (Buffer.byteLength(contentMd, "utf8") > MAX_CONTENT_BYTES) {
     return actionErr("validation", "正文超过 64KB 上限", { contentMd: "过长" });
@@ -45,13 +54,13 @@ export async function saveResearchPostAction(_prev: Msg | null, formData: FormDa
   if (existing) {
     await prisma.researchPost.update({
       where: { id: existing.id },
-      data: { title, slug, contentMd },
+      data: { title, slug, contentMd, coverUrl: coverUrl || null },
     });
     await writeChangeLog(prisma, {
       entityType: "research_post",
       entityId: existing.id,
       action: "update",
-      diff: { title, slug },
+      diff: { title, slug, coverUrl: [existing.coverUrl, coverUrl || null] },
     });
     revalidateResearchPost(slug);
     if (existing.slug !== slug) revalidateResearchPost(existing.slug);
@@ -59,7 +68,7 @@ export async function saveResearchPostAction(_prev: Msg | null, formData: FormDa
   }
 
   const created = await prisma.researchPost.create({
-    data: { title, slug, contentMd, status: "draft" },
+    data: { title, slug, contentMd, coverUrl: coverUrl || null, status: "draft" },
   });
   await writeChangeLog(prisma, {
     entityType: "research_post",

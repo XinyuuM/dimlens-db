@@ -569,6 +569,7 @@ model ResearchPost {
   slug        String             @unique(map: "uk_research_post_slug") @db.VarChar(191)
   title       String             @db.VarChar(191)
   contentMd   String             @map("content_md") @db.MediumText
+  coverUrl    String?            @map("cover_url") @db.VarChar(1024)
   status      AnnouncementStatus @default(draft)
   publishedAt DateTime?          @map("published_at") @db.DateTime(3)
   createdAt   DateTime           @default(now()) @map("created_at") @db.DateTime(3)

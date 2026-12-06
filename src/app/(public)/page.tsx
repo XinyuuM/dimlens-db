@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { CoverImage } from "@/components/cover-image";
 import {
   getFeaturedResearchPost,
   getLatestAnnouncements,
@@ -42,12 +43,22 @@ export default async function HomePage() {
         <section aria-label="精选文章" className="mb-12">
           <Link href={`/research/${featured.slug}`} className="group block w-full">
             <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-md bg-primary-12">
-              <span
-                aria-hidden
-                className="text-[clamp(6rem,14vw,11rem)] leading-none font-medium text-primary-60 transition-transform duration-medium ease-curve-c select-none group-hover:scale-[1.03] motion-reduce:transition-none"
-              >
-                研
-              </span>
+              {featured.coverUrl ? (
+                <CoverImage
+                  src={featured.coverUrl}
+                  alt={featured.title}
+                  sizes="100vw"
+                  priority
+                  className="transition-transform duration-medium ease-curve-c group-hover:scale-[1.03] motion-reduce:transition-none"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="text-[clamp(6rem,14vw,11rem)] leading-none font-medium text-primary-60 transition-transform duration-medium ease-curve-c select-none group-hover:scale-[1.03] motion-reduce:transition-none"
+                >
+                  研
+                </span>
+              )}
             </div>
             <div className="pt-4">
               <div className="mb-4 text-h2 text-text-emphasis">{featured.title}</div>
@@ -123,12 +134,21 @@ export default async function HomePage() {
                   className="flex w-full items-center overflow-hidden rounded-md"
                 >
                   <div className="relative aspect-square shrink-0 flex-[0_0_7.5rem] overflow-hidden rounded-md bg-primary-12 transition-transform duration-medium ease-curve-c group-hover:scale-[1.04] motion-reduce:transition-none md:flex-[0_0_10rem]">
-                    <span
-                      aria-hidden
-                      className="absolute inset-0 flex items-center justify-center text-h4 text-primary-100"
-                    >
-                      研
-                    </span>
+                    {p.coverUrl ? (
+                      <CoverImage
+                        src={p.coverUrl}
+                        alt={p.title}
+                        sizes="(max-width: 768px) 120px, 160px"
+                        className="transition-transform duration-medium ease-curve-c group-hover:scale-[1.04] motion-reduce:transition-none"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="absolute inset-0 flex items-center justify-center text-h4 text-primary-100"
+                      >
+                        研
+                      </span>
+                    )}
                   </div>
                   <div className="min-w-0 flex-auto ps-5 md:ps-6">
                     <h3 className="mb-4 line-clamp-2 text-h5 text-text-emphasis">{p.title}</h3>

@@ -23,7 +23,7 @@ export default async function ResearchPostAdminPage({ params }: { params: Promis
     return (
       <>
         <h1 className="pb-5 text-h2 font-medium tracking-tight text-text-emphasis">新建文章</h1>
-        <ResearchEditor postId="" title="" slug="" contentMd="" status="draft" publishedAt={null} />
+        <ResearchEditor postId="" title="" slug="" coverUrl={null} contentMd="" status="draft" publishedAt={null} />
       </>
     );
   }
@@ -39,6 +39,7 @@ export default async function ResearchPostAdminPage({ params }: { params: Promis
         postId={post.id.toString()}
         title={post.title}
         slug={post.slug}
+        coverUrl={post.coverUrl}
         contentMd={post.contentMd}
         status={post.status}
         publishedAt={fmt(post.publishedAt)}
