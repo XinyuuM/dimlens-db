@@ -28,6 +28,7 @@ const ALLOWED_TAGS = [
   "th",
   "td",
   "a",
+  "img",
   "hr",
 ];
 
@@ -35,9 +36,9 @@ const sanitizeSchema = {
   ...defaultSchema,
   tagNames: ALLOWED_TAGS,
   // 链接仅保留 href；target/rel 由下方插件补充
-  attributes: { ...defaultSchema.attributes, a: ["href"] },
-  // 链接协议白名单：仅 http(s)；相对路径与 # 锚点默认放行
-  protocols: { ...defaultSchema.protocols, href: ["http", "https"] },
+  attributes: { ...defaultSchema.attributes, a: ["href"], img: ["src", "alt"] },
+  // 链接与图片协议白名单：仅 http(s)；相对路径与 # 锚点默认放行
+  protocols: { ...defaultSchema.protocols, href: ["http", "https"], src: ["http", "https"] },
 };
 
 /** sanitize 后为所有外链补 target=_blank rel=noopener */

@@ -95,6 +95,16 @@ body {
   margin-block: 1em;
 }
 
+.md-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 1.25em;
+  margin-inline: auto;
+  border: 1px solid var(--oai-border-subtle);
+  border-radius: 6px;
+}
+
 .md-body a {
   color: var(--oai-text-emphasis);
   text-decoration: underline;
