@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getLatestAnnouncements, getTodaySubjects } from "@/lib/queries/public";
+import { getLatestAnnouncements, getLatestResearchPosts, getTodaySubjects } from "@/lib/queries/public";
 import { TodayCard } from "@/components/today-card";
 import { EmptyState } from "@/components/ui";
 import { formatDateCn, quarterToSlug } from "@/lib/format";
@@ -13,9 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [{ season, isFallback, subjects }, notices] = await Promise.all([
+  const [{ season, isFallback, subjects }, notices, posts] = await Promise.all([
     getTodaySubjects(),
     getLatestAnnouncements(3),
+    getLatestResearchPosts(4),
   ]);
   const bjDate = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
@@ -68,15 +69,57 @@ export default async function HomePage() {
         </>
       )}
 
+      {posts.length > 0 && (
+        <section aria-label="最新研究" className="mt-12">
+          {/* 区头：OpenAI 式 text-h4 标题 + 胶囊「查看更多」文字链 */}
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h2 className="text-h4 text-text-emphasis">研究</h2>
+            <Link
+              href="/research"
+              className="inline-flex min-h-8 items-center rounded-[2.5rem] px-3 text-nowrap text-cta text-text-secondary transition-colors duration-short ease-curve-a hover:bg-primary-4 hover:text-text-emphasis motion-reduce:transition-none"
+            >
+              查看更多
+            </Link>
+          </div>
+          {/* 最新动态行样式：双列网格，行 = 1:1 占位方块 + 标题/元信息，整行可点 */}
+          <ul className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {posts.map((p) => (
+              <li key={p.id} className="group relative">
+                <Link
+                  href={`/research/${p.slug}`}
+                  className="flex w-full items-center overflow-hidden rounded-md"
+                >
+                  <div className="relative aspect-square shrink-0 flex-[0_0_7.5rem] overflow-hidden rounded-md bg-primary-12 transition-transform duration-medium ease-curve-c group-hover:scale-[1.04] motion-reduce:transition-none md:flex-[0_0_10rem]">
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 flex items-center justify-center text-h4 text-primary-100"
+                    >
+                      研
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-auto ps-5 md:ps-6">
+                    <h3 className="mb-4 line-clamp-2 text-h5 text-text-emphasis">{p.title}</h3>
+                    <p className="flex flex-wrap gap-x-3 gap-y-2 text-meta">
+                      <span className="text-text-emphasis">研究</span>
+                      <time className="text-nowrap text-primary-60">{formatDateCn(p.publishedAt)}</time>
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {notices.length > 0 && (
         <section aria-label="最新公告" className="mt-12">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-medium text-text-emphasis">公告</h2>
+            <h2 className="text-h4 text-text-emphasis">公告</h2>
             <Link
               href="/announcements"
-              className="text-sm text-text-secondary transition-colors duration-short ease-curve-a hover:text-text-emphasis motion-reduce:transition-none"
+              className="inline-flex min-h-8 items-center rounded-[2.5rem] px-3 text-nowrap text-cta text-text-secondary transition-colors duration-short ease-curve-a hover:bg-primary-4 hover:text-text-emphasis motion-reduce:transition-none"
             >
-              全部公告 →
+              查看更多
             </Link>
           </div>
           <ul className="mt-4 flex flex-col">
