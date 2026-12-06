@@ -9,8 +9,7 @@ import { SearchInput } from "./search-input";
 import { ThemeToggle } from "./theme-toggle";
 
 const NAV = [
-  { href: "/", label: "今日放送" },
-  { href: "/schedule", label: "季度排期" },
+  { href: "/schedule", label: "排期" },
   { href: "/research", label: "研究" },
   { href: "/announcements", label: "公告" },
 ];
@@ -30,11 +29,11 @@ export function SiteHeader() {
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2 rounded-sm"
-          aria-label="DimLens 首页"
+          aria-label="DMRing 动漫羚 首页"
         >
           <Image src="/logo.svg" alt="" width={22} height={22} priority />
           <span className="text-[15px] font-medium tracking-tight text-text-emphasis">
-            DimLens
+            DMRing 动漫羚
           </span>
         </Link>
 

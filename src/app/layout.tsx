@@ -17,8 +17,8 @@ const notoSansSc = Noto_Sans_SC({
 
 export const metadata: Metadata = {
   title: {
-    default: "DimLens – 番剧排期与资料库",
-    template: "%s – DimLens",
+    default: "DMRing 动漫羚 – 番剧排期与资料库",
+    template: "%s – DMRing 动漫羚",
   },
   description: "自建数据的番剧排期、评分与 PV 资料库",
 };

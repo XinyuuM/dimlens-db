@@ -16,7 +16,7 @@ export function LoginForm({ next }: { next: string }) {
         <Image src="/logo.svg" alt="" width={44} height={44} />
         <div className="text-center">
           <h1 className="text-[21px] font-medium tracking-tight text-text-emphasis">
-            DimLens 管理后台
+            DMRing 动漫羚 管理后台
           </h1>
           <p className="mt-1 text-sm text-text-tertiary">仅站点管理员可访问</p>
         </div>

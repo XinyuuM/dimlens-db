@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "./openai-tokens.css";
 
-/* DimLens 站点字体：Inter + Noto Sans SC（不使用 OpenAI Sans 专有字体）
+/* DMRing 动漫羚 站点字体：Inter + Noto Sans SC（不使用 OpenAI Sans 专有字体）
    字体变量由根布局 next/font 注入（--font-inter / --font-noto-sc） */
 @theme {
   --font-sans: var(--font-inter), var(--font-noto-sc), ui-sans-serif, system-ui,

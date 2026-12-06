@@ -33,7 +33,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-14 items-center gap-2 border-b border-hairline px-5">
           <Image src="/logo.svg" alt="" width={22} height={22} />
           <span className="text-[15px] font-medium tracking-tight text-text-emphasis">
-            DimLens
+            DMRing 动漫羚
           </span>
           <span className="ms-auto rounded-full bg-primary-4 px-2 py-0.5 text-xs text-text-tertiary">
             后台
