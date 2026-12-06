@@ -1,71 +1,66 @@
 import Image from "next/image";
 import Link from "next/link";
 
-const EXPLORE = [
-  { href: "/", label: "今日放送" },
-  { href: "/schedule", label: "季度排期" },
-  { href: "/search", label: "搜索" },
+type FooterLink = { href: string; label: string; external?: boolean };
+
+const EXPLORE: FooterLink[] = [
+  { href: "/", label: "首页" },
+  { href: "/schedule", label: "排期" },
+  { href: "/research", label: "研究" },
   { href: "/announcements", label: "公告" },
+  { href: "/search", label: "搜索" },
 ];
 
-const RESOURCES = [
-  { href: "/announcements", label: "数据说明" },
-  { href: "/schedule", label: "条目示例" },
-  { href: "/admin", label: "管理后台" },
+// 「数据与来源」列直接引用公告「数据援引声明」（/announcements/source-lenstv）
+const RESOURCES: FooterLink[] = [{ href: "/announcements/source-lenstv", label: "数据援引声明" }];
+
+const SUPPORT: FooterLink[] = [{ href: "https://status.dimlens.com/", label: "服务状态", external: true }];
+
+const POLICIES: FooterLink[] = [{ href: "/policies/terms-of-use", label: "使用条款" }];
+
+const ORGANIZATION: FooterLink[] = [
+  { href: "/about", label: "关于我们" },
+  { href: "/contributor", label: "成为贡献者" },
 ];
 
-/** 页脚：品牌定位 + 快捷导航 + 数据来源署名；居中窄版 */
+const linkCls =
+  "text-sm text-text-tertiary transition-colors duration-short ease-curve-a hover:text-text-emphasis motion-reduce:transition-none";
+
+/** 页脚链接列：external 为真时新标签页打开 */
+function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
+  return (
+    <div>
+      <h3 className="text-sm font-medium text-text-secondary">{title}</h3>
+      <ul className="mt-4 space-y-2.5">
+        {links.map((l) => (
+          <li key={l.label}>
+            {l.external ? (
+              <a href={l.href} target="_blank" rel="noopener noreferrer" className={linkCls}>
+                {l.label}
+              </a>
+            ) : (
+              <Link href={l.href} className={linkCls}>
+                {l.label}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 页脚：链接列（浏览 / 数据与来源 / 支持 / 条款与政策 / 组织）+ 署名与备案；居中窄版 */
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-hairline">
       <div className="mx-auto w-full max-w-272 px-5 py-12 max-md:py-9">
-        <div className="grid grid-cols-3 gap-8 max-md:grid-cols-1 max-md:gap-9">
-          {/* 品牌定位 */}
-          <div>
-            <div className="flex items-center gap-2.5">
-              <Image src="/logo.svg" alt="" width={32} height={32} />
-              <span className="text-[19px] font-medium tracking-tight text-text-emphasis">
-                DimLens
-              </span>
-            </div>
-            <p className="mt-4 text-sm leading-relaxed text-text-tertiary">
-              自建数据的番剧排期、评分与 PV 资料库
-            </p>
-          </div>
-
-          {/* 浏览 */}
-          <div>
-            <h3 className="text-sm font-medium text-text-secondary">浏览</h3>
-            <ul className="mt-4 space-y-2.5">
-              {EXPLORE.map((l) => (
-                <li key={l.label}>
-                  <Link
-                    href={l.href}
-                    className="text-sm text-text-tertiary transition-colors duration-short ease-curve-a hover:text-text-emphasis motion-reduce:transition-none"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* 数据与来源 */}
-          <div>
-            <h3 className="text-sm font-medium text-text-secondary">数据与来源</h3>
-            <ul className="mt-4 space-y-2.5">
-              {RESOURCES.map((l) => (
-                <li key={l.label}>
-                  <Link
-                    href={l.href}
-                    className="text-sm text-text-tertiary transition-colors duration-short ease-curve-a hover:text-text-emphasis motion-reduce:transition-none"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <div className="grid grid-cols-2 gap-8 max-md:gap-9 md:grid-cols-3 lg:grid-cols-5">
+          <FooterColumn title="浏览" links={EXPLORE} />
+          <FooterColumn title="支持" links={SUPPORT} />
+          <FooterColumn title="组织" links={ORGANIZATION} />
+          <FooterColumn title="数据与来源" links={RESOURCES} />
+          <FooterColumn title="条款与政策" links={POLICIES} />
         </div>
 
         <div className="mt-12 flex flex-col gap-1.5 border-t border-hairline pt-6 text-xs leading-relaxed text-text-tertiary max-md:mt-9">
