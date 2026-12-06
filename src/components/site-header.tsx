@@ -11,6 +11,7 @@ import { ThemeToggle } from "./theme-toggle";
 const NAV = [
   { href: "/", label: "今日放送" },
   { href: "/schedule", label: "季度排期" },
+  { href: "/research", label: "研究" },
   { href: "/announcements", label: "公告" },
 ];
 

@@ -14,6 +14,7 @@ const NAV = [
   { href: "/admin/pv", label: "PV 管理" },
   { href: "/admin/uploaders", label: "UP 主管理" },
   { href: "/admin/sync", label: "同步任务" },
+  { href: "/admin/research", label: "研究博文" },
   { href: "/admin/announcements", label: "公告管理" },
 ];
 

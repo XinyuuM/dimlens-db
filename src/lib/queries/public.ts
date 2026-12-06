@@ -2,7 +2,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
-import { beijingNow, slugToQuarter } from "@/lib/format";
+import { airTimeToBeijingMinutes, beijingNow, slugToQuarter } from "@/lib/format";
 
 export const PUBLISHED = { dataStatus: "published" as const };
 
@@ -58,15 +58,20 @@ export const getTodaySubjects = cache(
       }
     }
 
-    const subjects = season
+    const rows = season
       ? await prisma.subject.findMany({
           where: { ...PUBLISHED, seasonId: season.id, airWeekday: bj.weekday },
-          orderBy: { airTime: "asc" },
           include: {
             franchiseMembers: { select: { seasonNo: true, partNo: true }, take: 1 },
           },
         })
       : [];
+    // 按北京时间展示排序（DB orderBy 只能按 JST TIME 列，深夜番 JST 00–01 点跨回前一日 23 点段）
+    const subjects = rows.sort(
+      (a, b) =>
+        (airTimeToBeijingMinutes(a.airTime) ?? Number.POSITIVE_INFINITY) -
+        (airTimeToBeijingMinutes(b.airTime) ?? Number.POSITIVE_INFINITY),
+    );
 
     return {
       season: season
@@ -433,10 +438,35 @@ export const getLatestAnnouncements = cache(async (take = 3) => {
   });
 });
 
+// ---------- 研究博文（§7.7） ----------
+
+export const getPublishedResearchPosts = cache(async () => {
+  return prisma.researchPost.findMany({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+  });
+});
+
+// 首页「研究」区块（OpenAI 最新动态行样式，无封面 → primary-12 占位方块）
+export const getLatestResearchPosts = cache(async (take = 4) => {
+  return prisma.researchPost.findMany({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, slug: true, title: true, publishedAt: true },
+    take,
+  });
+});
+
+export const getPublishedResearchPost = cache(async (slug: string) => {
+  return prisma.researchPost.findFirst({
+    where: { slug, status: "published" },
+  });
+});
+
 // ---------- sitemap ----------
 
 export async function getSitemapEntries() {
-  const [seasons, subjects, franchises, announcements] = await Promise.all([
+  const [seasons, subjects, franchises, announcements, researchPosts] = await Promise.all([
     prisma.season.findMany({ select: { year: true, quarter: true } }),
     prisma.subject.findMany({ where: PUBLISHED, select: { slug: true, updatedAt: true } }),
     prisma.franchise.findMany({ select: { slug: true, updatedAt: true } }),
@@ -444,8 +474,12 @@ export async function getSitemapEntries() {
       where: { status: "published" },
       select: { slug: true, updatedAt: true },
     }),
+    prisma.researchPost.findMany({
+      where: { status: "published" },
+      select: { slug: true, updatedAt: true },
+    }),
   ]);
-  return { seasons, subjects, franchises, announcements };
+  return { seasons, subjects, franchises, announcements, researchPosts };
 }
 
 // 辅助：从 URL 参数解析年份/季度（仅格式校验，年份放行 1990–2100；

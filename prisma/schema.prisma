@@ -563,6 +563,21 @@ model Announcement {
   @@map("announcement")
 }
 
+// 研究博文（v1.6 §7.7 / §8.13）：数据研究与方法论长文，结构同公告，复用 AnnouncementStatus 枚举
+model ResearchPost {
+  id          BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  slug        String             @unique(map: "uk_research_post_slug") @db.VarChar(191)
+  title       String             @db.VarChar(191)
+  contentMd   String             @map("content_md") @db.MediumText
+  status      AnnouncementStatus @default(draft)
+  publishedAt DateTime?          @map("published_at") @db.DateTime(3)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([status, publishedAt], map: "idx_research_post_status")
+  @@map("research_post")
+}
+
 model RatingSnapshot {
   id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
   subjectId   BigInt   @map("subject_id") @db.UnsignedBigInt

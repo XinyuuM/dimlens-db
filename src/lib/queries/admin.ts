@@ -299,3 +299,13 @@ export function listAnnouncementsAdmin() {
 export function getAnnouncementAdmin(id: bigint) {
   return prisma.announcement.findUnique({ where: { id } });
 }
+
+// ---- 研究博文管理（§8.13）----
+
+export function listResearchPostsAdmin() {
+  return prisma.researchPost.findMany({ orderBy: { updatedAt: "desc" } });
+}
+
+export function getResearchPostAdmin(id: bigint) {
+  return prisma.researchPost.findUnique({ where: { id } });
+}
