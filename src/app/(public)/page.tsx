@@ -15,7 +15,8 @@ import { formatDateCn, quarterToSlug } from "@/lib/format";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "今日放送",
+  // absolute：不加模板后缀，标签页仅显示品牌名
+  title: { absolute: "动漫羚" },
   alternates: { canonical: "/" },
 };
 
