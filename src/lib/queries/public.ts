@@ -423,6 +423,16 @@ export const getPublishedAnnouncement = cache(async (slug: string) => {
   });
 });
 
+/** 最新已发布公告（首页区块 / 全站横条）：不含正文，按发布时间新→旧 */
+export const getLatestAnnouncements = cache(async (take = 3) => {
+  return prisma.announcement.findMany({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, slug: true, title: true, publishedAt: true },
+    take,
+  });
+});
+
 // ---------- sitemap ----------
 
 export async function getSitemapEntries() {

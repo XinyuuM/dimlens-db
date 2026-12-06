@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getTodaySubjects } from "@/lib/queries/public";
+import { getLatestAnnouncements, getTodaySubjects } from "@/lib/queries/public";
 import { TodayCard } from "@/components/today-card";
 import { EmptyState } from "@/components/ui";
-import { quarterToSlug } from "@/lib/format";
+import { formatDateCn, quarterToSlug } from "@/lib/format";
 
 export const revalidate = 300;
 
@@ -13,7 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const { season, isFallback, subjects } = await getTodaySubjects();
+  const [{ season, isFallback, subjects }, notices] = await Promise.all([
+    getTodaySubjects(),
+    getLatestAnnouncements(3),
+  ]);
   const bjDate = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
     month: "numeric",
@@ -63,6 +66,37 @@ export default async function HomePage() {
             </Link>
           </div>
         </>
+      )}
+
+      {notices.length > 0 && (
+        <section aria-label="最新公告" className="mt-12">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-medium text-text-emphasis">公告</h2>
+            <Link
+              href="/announcements"
+              className="text-sm text-text-secondary transition-colors duration-short ease-curve-a hover:text-text-emphasis motion-reduce:transition-none"
+            >
+              全部公告 →
+            </Link>
+          </div>
+          <ul className="mt-4 flex flex-col">
+            {notices.map((a) => (
+              <li key={a.id} className="border-b border-hairline py-3 first:pt-0 last:border-b-0">
+                <Link
+                  href={`/announcements/${a.slug}`}
+                  className="group flex items-baseline gap-3"
+                >
+                  <span className="shrink-0 text-xs text-text-tertiary">
+                    {formatDateCn(a.publishedAt)}
+                  </span>
+                  <span className="min-w-0 truncate text-sm text-text-secondary transition-colors duration-short ease-curve-a group-hover:text-text-emphasis motion-reduce:transition-none">
+                    {a.title}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

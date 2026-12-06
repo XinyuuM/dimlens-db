@@ -17,6 +17,8 @@ function revalidateAnnouncement(slug: string | null) {
   revalidatePath("/admin");
   revalidatePath("/announcements");
   if (slug) revalidatePath(`/announcements/${slug}`);
+  // 公告横条挂在公开区 layout 上（每个公开页都展示），发布/撤回/删除需整树刷新
+  revalidatePath("/", "layout");
 }
 
 export async function saveAnnouncementAction(_prev: Msg | null, formData: FormData): Promise<Msg> {
