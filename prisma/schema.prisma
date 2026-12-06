@@ -199,6 +199,7 @@ model Subject {
   ratingCount   Json?           @map("rating_count")
   collection    Json?
   seasonId      BigInt?         @map("season_id") @db.UnsignedBigInt
+  seasonHistory Json?           @map("season_history")
   airWeekday    Int?            @map("air_weekday") @db.UnsignedTinyInt
   airTime       DateTime?       @map("air_time") @db.Time(0)
   airTimezone   String          @default("Asia/Tokyo") @map("air_timezone") @db.VarChar(32)

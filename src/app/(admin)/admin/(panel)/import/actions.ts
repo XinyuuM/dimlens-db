@@ -495,6 +495,7 @@ export async function confirmRowMatchAction(formData: FormData): Promise<void> {
       where: { id: rowId },
       data: {
         subjectId: BigInt(subjectIdRaw),
+        matchScore: "1.000", // 人工指定 = 最高置信，promote 时不做低分拦截
         matchNote: `${row.matchNote ?? "人工指定"}（人工确认）`.slice(0, 255),
       },
     });
@@ -502,7 +503,7 @@ export async function confirmRowMatchAction(formData: FormData): Promise<void> {
     // 仅确认现有建议
     await prisma.importStaging.update({
       where: { id: rowId },
-      data: { matchNote: `${row.matchNote ?? "确认建议"}（人工确认）`.slice(0, 255) },
+      data: { matchScore: "1.000", matchNote: `${row.matchNote ?? "确认建议"}（人工确认）`.slice(0, 255) },
     });
   }
   revalidateBatch(row.batchId);
@@ -560,6 +561,7 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
   const promotedSubjectIds: string[] = [];
   let inserted = 0;
   let updated = 0;
+  let skippedLowScore = 0;
 
   await prisma.$transaction(async (tx) => {
     for (const row of rows) {
@@ -570,6 +572,25 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
         let subjectId: bigint;
 
         if (row.subjectId) {
+          // ---- 低分拦截：仅原名/别名命中（<0.9）疑似同系列不同放送期，不自动更新，转人工 ----
+          const score = row.matchScore == null ? null : Number(row.matchScore);
+          if (score != null && score < 0.9) {
+            skippedLowScore += 1;
+            await tx.importStaging.update({
+              where: { id: row.id },
+              data: {
+                status: "skipped",
+                errors: [
+                  {
+                    code: "low_score_skipped",
+                    message: `匹配分 ${score.toFixed(3)} < 0.9：疑似同系列不同放送期，已跳过待人工确认`,
+                  },
+                ],
+              },
+            });
+            continue;
+          }
+
           // ---- update 分支：仅覆盖未锁定且值变化的字段 ----
           const subject = await tx.subject.findUnique({ where: { id: row.subjectId } });
           if (!subject) throw new Error("绑定的条目不存在");
@@ -587,13 +608,41 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
               after[k] = v instanceof Date ? v.toISOString() : v;
             }
           }
+
+          // ---- 跨季迁移：条目跟随最新放送期（date 同步为最新开播日，旧季度页不再显示）----
+          if (n.date) {
+            const targetSeasonId = await resolveSeason(tx, n.date);
+            if (targetSeasonId && targetSeasonId !== subject.seasonId) {
+              const [fromSeason, toSeason] = await Promise.all([
+                subject.seasonId
+                  ? tx.season.findUnique({ where: { id: subject.seasonId }, select: { label: true } })
+                  : Promise.resolve(null),
+                tx.season.findUnique({ where: { id: targetSeasonId }, select: { label: true } }),
+              ]);
+              const history = Array.isArray(subject.seasonHistory)
+                ? [...(subject.seasonHistory as unknown[])]
+                : [];
+              history.push({
+                from: subject.seasonId ? subject.seasonId.toString() : null,
+                to: targetSeasonId.toString(),
+                fromLabel: fromSeason?.label ?? null,
+                toLabel: toSeason?.label ?? null,
+                at: new Date().toISOString(),
+                batch: batchId.toString(),
+              });
+              after.seasonId = targetSeasonId.toString();
+              after.seasonHistory = history;
+            }
+          }
+
           if (Object.keys(after).length > 0) {
             await tx.subject.update({
               where: { id: subject.id },
               data: jsonSafe(after) as never,
             });
           }
-          await attachDerived(tx, subject.id, n);
+          // 更新分支不写外部 ID 映射：绑定条目的 ID 归属已定，收集表 ID 可能是系列/另一期的 ID
+          await attachDerived(tx, subject.id, n, false);
           await writeChangeLog(tx, {
             entityType: "subject",
             entityId: subject.id,
@@ -670,7 +719,7 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
         status: failedRowIds.length > 0 ? "failed" : "imported",
         finishedAt: new Date(),
         successRows: inserted + updated,
-        skippedRows: rows.filter((r) => r.status === "skipped").length,
+        skippedRows: skippedLowScore,
         failedRows: failedRowIds.length,
         stats: jsonSafe({
           ...(batch.stats as object),
@@ -685,7 +734,7 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
       entityType: "import_batch",
       entityId: batchId,
       action: "promote",
-      diff: { inserted, updated, failed: failedRowIds.length },
+      diff: { inserted, updated, skippedLowScore, failed: failedRowIds.length },
       batchId,
     });
     // 整批逐行处理远超默认 5s 交互事务超时，放宽上限
@@ -697,13 +746,17 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
   revalidatePath("/admin/subjects");
   return failedRowIds.length > 0
     ? actionErr("conflict", `提升完成但有 ${failedRowIds.length} 行失败，批次标记为 failed`)
-    : actionOk(`提升完成：新建 ${inserted} 条、更新 ${updated} 条`);
+    : actionOk(
+        skippedLowScore > 0
+          ? `提升完成：新建 ${inserted} 条、更新 ${updated} 条；另有 ${skippedLowScore} 行低分匹配已跳过（疑似跨季同名系列，需人工确认）`
+          : `提升完成：新建 ${inserted} 条、更新 ${updated} 条`,
+      );
 }
 
 /** 别名 / Bangumi 外部 ID / 制作公司 / PV hints 挂到条目（insert 与 update 共用） */
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
-async function attachDerived(tx: Tx, subjectId: bigint, n: NormalizedRow): Promise<number[]> {
+async function attachDerived(tx: Tx, subjectId: bigint, n: NormalizedRow, bindExternal = true): Promise<number[]> {
   const pvIds: number[] = [];
 
   if (n.aliases.length > 0) {
@@ -713,7 +766,9 @@ async function attachDerived(tx: Tx, subjectId: bigint, n: NormalizedRow): Promi
     });
   }
 
-  if (n.bangumi_id != null) {
+  // 外部 ID 仅在新建条目时绑定：更新分支绑定的条目 ID 归属已定，
+  // 收集表 ID 可能是同系列另一期/总条目的 ID，强绑会污染后续匹配
+  if (bindExternal && n.bangumi_id != null) {
     await tx.externalIdMap.upsert({
       where: {
         source_entityType_externalId: {

@@ -66,6 +66,11 @@ export default async function SubjectPage({ params }: Props) {
     .slice(0, 6)
     .join(" · ");
 
+  // 季度迁移史（跨季续播：条目跟随最新放送期调整归属）
+  const seasonMoves = Array.isArray(subject.seasonHistory)
+    ? (subject.seasonHistory as unknown as { fromLabel?: string; toLabel?: string; at?: string }[])
+    : [];
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TVSeries",
@@ -121,6 +126,17 @@ export default async function SubjectPage({ params }: Props) {
             <p className="mt-1 text-sm text-text-tertiary">
               每周{WEEKDAY_CN[subject.airWeekday]?.slice(1)} {formatAirTimeLabel(subject.airTime)}
             </p>
+          )}
+          {/* 季度迁移史：跨季续播条目随最新放送期调整归属 */}
+          {seasonMoves.length > 0 && (
+            <div className="mt-3 space-y-1 rounded-sm border border-hairline bg-surface px-3 py-2">
+              {seasonMoves.map((m, i) => (
+                <p key={i} className="text-xs leading-relaxed text-text-tertiary">
+                  本条目原属「{m.fromLabel ?? "未定季度"}」，于 {m.at?.slice(0, 10) ?? "—"} 随放送更新调整至「
+                  {m.toLabel ?? subject.season?.label ?? "当前季度"}」
+                </p>
+              ))}
+            </div>
           )}
         </header>
 
