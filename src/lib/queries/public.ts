@@ -472,10 +472,35 @@ export const getPublishedResearchPost = cache(async (slug: string) => {
   });
 });
 
+// ---------- 博文（§7.8） ----------
+
+export const getPublishedBlogPosts = cache(async () => {
+  return prisma.blogPost.findMany({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+  });
+});
+
+// 首页「博文」区块（与研究区块同行样式，方形封面卡）
+export const getLatestBlogPosts = cache(async (take = 4) => {
+  return prisma.blogPost.findMany({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, slug: true, title: true, coverUrl: true, publishedAt: true },
+    take,
+  });
+});
+
+export const getPublishedBlogPost = cache(async (slug: string) => {
+  return prisma.blogPost.findFirst({
+    where: { slug, status: "published" },
+  });
+});
+
 // ---------- sitemap ----------
 
 export async function getSitemapEntries() {
-  const [seasons, subjects, franchises, announcements, researchPosts] = await Promise.all([
+  const [seasons, subjects, franchises, announcements, researchPosts, blogPosts] = await Promise.all([
     prisma.season.findMany({ select: { year: true, quarter: true } }),
     prisma.subject.findMany({ where: PUBLISHED, select: { slug: true, updatedAt: true } }),
     prisma.franchise.findMany({ select: { slug: true, updatedAt: true } }),
@@ -487,8 +512,12 @@ export async function getSitemapEntries() {
       where: { status: "published" },
       select: { slug: true, updatedAt: true },
     }),
+    prisma.blogPost.findMany({
+      where: { status: "published" },
+      select: { slug: true, updatedAt: true },
+    }),
   ]);
-  return { seasons, subjects, franchises, announcements, researchPosts };
+  return { seasons, subjects, franchises, announcements, researchPosts, blogPosts };
 }
 
 // 辅助：从 URL 参数解析年份/季度（仅格式校验，年份放行 1990–2100；

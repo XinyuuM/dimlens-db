@@ -579,6 +579,22 @@ model ResearchPost {
   @@map("research_post")
 }
 
+// 博文（v1.10 §7.8 / §8.14）：站点博文栏目，结构同研究博文，复用 AnnouncementStatus 枚举
+model BlogPost {
+  id          BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  slug        String             @unique(map: "uk_blog_post_slug") @db.VarChar(191)
+  title       String             @db.VarChar(191)
+  contentMd   String             @map("content_md") @db.MediumText
+  coverUrl    String?            @map("cover_url") @db.VarChar(1024)
+  status      AnnouncementStatus @default(draft)
+  publishedAt DateTime?          @map("published_at") @db.DateTime(3)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([status, publishedAt], map: "idx_blog_post_status")
+  @@map("blog_post")
+}
+
 model RatingSnapshot {
   id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
   subjectId   BigInt   @map("subject_id") @db.UnsignedBigInt

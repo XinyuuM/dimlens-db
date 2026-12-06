@@ -309,3 +309,13 @@ export function listResearchPostsAdmin() {
 export function getResearchPostAdmin(id: bigint) {
   return prisma.researchPost.findUnique({ where: { id } });
 }
+
+// ---- 博文管理（§8.14）----
+
+export function listBlogPostsAdmin() {
+  return prisma.blogPost.findMany({ orderBy: { updatedAt: "desc" } });
+}
+
+export function getBlogPostAdmin(id: bigint) {
+  return prisma.blogPost.findUnique({ where: { id } });
+}

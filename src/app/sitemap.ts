@@ -11,7 +11,7 @@ function base(): string {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const root = base();
-  const { seasons, subjects, franchises, announcements, researchPosts } = await getSitemapEntries();
+  const { seasons, subjects, franchises, announcements, researchPosts, blogPosts } = await getSitemapEntries();
 
   return [
     { url: `${root}/`, changeFrequency: "hourly", priority: 1 },
@@ -28,6 +28,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...researchPosts.map((p) => ({
       url: `${root}/research/${p.slug}`,
+      lastModified: p.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    })),
+    ...blogPosts.map((p) => ({
+      url: `${root}/blog/${p.slug}`,
       lastModified: p.updatedAt,
       changeFrequency: "weekly" as const,
       priority: 0.5,

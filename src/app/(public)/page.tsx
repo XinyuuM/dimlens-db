@@ -4,6 +4,7 @@ import { CoverImage } from "@/components/cover-image";
 import {
   getFeaturedResearchPost,
   getLatestAnnouncements,
+  getLatestBlogPosts,
   getLatestResearchPosts,
   getTodaySubjects,
 } from "@/lib/queries/public";
@@ -21,10 +22,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [{ season, isFallback, subjects }, notices, posts, featured] = await Promise.all([
+  const [{ season, isFallback, subjects }, notices, posts, blogList, featured] = await Promise.all([
     getTodaySubjects(),
     getLatestAnnouncements(3),
     getLatestResearchPosts(4),
+    getLatestBlogPosts(4),
     getFeaturedResearchPost(),
   ]);
   // 阅读时长：中文约 400 字/分钟，至少 1 分钟
@@ -155,6 +157,55 @@ export default async function HomePage() {
                     <h3 className="mb-4 line-clamp-2 text-h5 text-text-emphasis">{p.title}</h3>
                     <p className="flex flex-wrap gap-x-3 gap-y-2 text-meta">
                       <span className="text-text-emphasis">研究</span>
+                      <time className="text-nowrap text-primary-60">{formatDateCn(p.publishedAt)}</time>
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {blogList.length > 0 && (
+        <section aria-label="最新博文" className="mt-12">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h2 className="text-h4 text-text-emphasis">博文</h2>
+            <Link
+              href="/blog"
+              className="inline-flex min-h-8 items-center rounded-[2.5rem] px-3 text-nowrap text-cta text-text-secondary transition-colors duration-short ease-curve-a hover:bg-primary-4 hover:text-text-emphasis motion-reduce:transition-none"
+            >
+              查看更多
+            </Link>
+          </div>
+          <ul className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {blogList.map((p) => (
+              <li key={p.id} className="group relative">
+                <Link
+                  href={`/blog/${p.slug}`}
+                  className="flex w-full items-center overflow-hidden rounded-md"
+                >
+                  <div className="relative aspect-square shrink-0 flex-[0_0_7.5rem] overflow-hidden rounded-md bg-primary-12 transition-transform duration-medium ease-curve-c group-hover:scale-[1.04] motion-reduce:transition-none md:flex-[0_0_10rem]">
+                    {p.coverUrl ? (
+                      <CoverImage
+                        src={p.coverUrl}
+                        alt={p.title}
+                        sizes="(max-width: 768px) 120px, 160px"
+                        className="transition-transform duration-medium ease-curve-c group-hover:scale-[1.04] motion-reduce:transition-none"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="absolute inset-0 flex items-center justify-center text-h4 text-primary-100"
+                      >
+                        文
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-auto ps-5 md:ps-6">
+                    <h3 className="mb-4 line-clamp-2 text-h5 text-text-emphasis">{p.title}</h3>
+                    <p className="flex flex-wrap gap-x-3 gap-y-2 text-meta">
+                      <span className="text-text-emphasis">博文</span>
                       <time className="text-nowrap text-primary-60">{formatDateCn(p.publishedAt)}</time>
                     </p>
                   </div>
