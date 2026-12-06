@@ -688,7 +688,8 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
       diff: { inserted, updated, failed: failedRowIds.length },
       batchId,
     });
-  });
+    // 整批逐行处理远超默认 5s 交互事务超时，放宽上限
+  }, { timeout: 120_000, maxWait: 10_000 });
 
   revalidatePath(`/admin/import/${batchId}`);
   revalidatePath("/admin/import");
@@ -891,7 +892,8 @@ export async function rollbackBatchAction(_prev: Msg | null, formData: FormData)
       diff: { deleted, restored, pvDeleted },
       batchId,
     });
-  });
+    // 同 promote：整批逐行处理需放宽交互事务超时
+  }, { timeout: 120_000, maxWait: 10_000 });
 
   revalidatePath(`/admin/import/${batchId}`);
   revalidatePath("/admin/import");

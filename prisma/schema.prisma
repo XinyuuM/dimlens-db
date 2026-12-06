@@ -187,7 +187,7 @@ model Subject {
   nameCn        String?         @map("name_cn") @db.VarChar(255)
   summary       String?         @db.Text
   date          DateTime?       @db.Date
-  platform      String?         @db.VarChar(64)
+  platform      String?         @db.VarChar(255)
   eps           Int?            @db.UnsignedSmallInt
   totalEpisodes Int?            @map("total_episodes") @db.UnsignedSmallInt
   images        Json?
