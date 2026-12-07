@@ -20,7 +20,7 @@ import { HeroMedia } from "@/components/hero-media";
 import { Badge, SectionTitle } from "@/components/ui";
 import { MEDIUM_LABEL, formatAirMeta, formatAirTimeLabel, WEEKDAY_CN } from "@/lib/format";
 
-export const revalidate = 1800;
+export const revalidate = 300;
 
 type Props = { params: Promise<{ slug: string }> };
 
