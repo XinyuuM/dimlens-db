@@ -5,7 +5,6 @@ import { StatusDot } from "@/components/admin-ui";
 import { AdminPageHeader, AdminTable, AdminTabs, TH, TD } from "@/components/admin-ui";
 import { NewBatchForm } from "./new-batch-form";
 import { UploadSheetForm } from "./upload-sheet-form";
-import { listSeasons } from "@/lib/queries/admin";
 
 export const metadata = { title: "导入" };
 
@@ -32,10 +31,7 @@ export default async function AdminImportPage({
   const status = sp.status && STATUSES.includes(sp.status) ? sp.status : undefined;
   const page = Number(sp.page ?? "1") || 1;
 
-  const [{ rows, total, totalPages }, seasons] = await Promise.all([
-    listBatches({ status, page }),
-    listSeasons(),
-  ]);
+  const { rows, total, totalPages } = await listBatches({ status, page });
   const openBatches = await listBatches({}); // 上传面板批次下拉（简化：全部批次，客户端仅展示可上传状态）
   const uploadable = openBatches.rows.filter((b) => ["created", "staged", "reviewing"].includes(b.status));
 
@@ -43,15 +39,8 @@ export default async function AdminImportPage({
     return String(n);
   }
 
-  // 当前季 id（按北京时间），供季度选择器标记与默认选中
+  // 新建批次默认值：当前年/季（按北京时间）
   const bj = beijingNow();
-  const seasonOptions = seasons.map((s) => ({
-    id: s.id.toString(),
-    year: s.year,
-    quarter: s.quarter,
-    label: s.label,
-  }));
-  const currentSeasonId = seasons.find((s) => s.year === bj.year && s.quarter === bj.quarter)?.id.toString();
 
   return (
     <div>
@@ -59,7 +48,7 @@ export default async function AdminImportPage({
 
       {/* 新建批次 + 上传收集表（§8.3 入口） */}
       <div className="mb-6 flex flex-col gap-3 lg:flex-row">
-        <NewBatchForm seasons={seasonOptions} currentSeasonId={currentSeasonId} />
+        <NewBatchForm currentYear={bj.year} currentQuarter={bj.quarter} />
         <UploadSheetForm batches={uploadable.map((b) => ({ id: b.id.toString(), label: `#${b.id} ${b.season?.label ?? ""}` }))} />
       </div>
 

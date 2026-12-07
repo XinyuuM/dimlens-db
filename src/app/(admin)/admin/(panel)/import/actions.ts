@@ -131,6 +131,9 @@ async function resolveSeason(
 
 // ---------- 批次创建（§8.3）----------
 
+// 「YYYY 季」标签与季度起止日期推导（quarter: 1冬 2春 3夏 4秋）
+const QUARTER_NAME = ["", "冬", "春", "夏", "秋"] as const;
+
 export async function createBatchAction(
   _prev: Msg | null,
   formData: FormData,
@@ -138,18 +141,36 @@ export async function createBatchAction(
   const denied = await requireAdminAction();
   if (denied) return denied;
 
-  const seasonIdRaw = String(formData.get("seasonId") ?? "");
+  const yearRaw = String(formData.get("year") ?? "");
+  const quarterRaw = String(formData.get("quarter") ?? "");
   const source = String(formData.get("source") ?? "ai");
   const filename = String(formData.get("filename") ?? "").trim() || null;
 
-  if (!/^\d+$/.test(seasonIdRaw)) {
-    return actionErr("validation", "请选择目标季度", { seasonId: "必填" });
+  const fieldErrors: Record<string, string> = {};
+  const year = Number(yearRaw);
+  const quarter = Number(quarterRaw);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+    fieldErrors.year = "年份须为 2000–2100 的整数";
+  }
+  if (![1, 2, 3, 4].includes(quarter)) {
+    fieldErrors.quarter = "请选择季度";
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return actionErr("validation", "表单校验未通过", fieldErrors);
   }
   if (!["ai", "manual", "mixed"].includes(source)) {
     return actionErr("validation", "来源无效");
   }
-  const season = await prisma.season.findUnique({ where: { id: BigInt(seasonIdRaw) } });
-  if (!season) return actionErr("not_found", "季度不存在");
+
+  // 季度不存在时自动创建（label「YYYY 季」+ 该季首尾日期），不再依赖 seed 预置
+  const label = `${year} ${QUARTER_NAME[quarter]}`;
+  const startDate = new Date(Date.UTC(year, (quarter - 1) * 3, 1));
+  const endDate = new Date(Date.UTC(year, quarter * 3, 0));
+  const season = await prisma.season.upsert({
+    where: { year_quarter: { year, quarter } },
+    update: {},
+    create: { year, quarter, label, startDate, endDate },
+  });
 
   const batch = await prisma.importBatch.create({
     data: {
