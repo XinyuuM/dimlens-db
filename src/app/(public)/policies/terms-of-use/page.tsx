@@ -17,7 +17,7 @@ export default function TermsOfUsePage() {
         <section>
           <h2 className="text-lg font-medium text-text-emphasis">一、服务内容</h2>
           <p className="mt-3">
-            DMRing 动漫羚（以下简称「本站」）提供番剧季度排期、条目资料、评分与 PV 的聚合展示服务。
+            DimLens黑板报（以下简称「本站」）提供番剧季度排期、条目资料、评分与 PV 的聚合展示服务。
             本站按「现状」提供，不承诺服务不间断或完全无错误；我们可能随时调整、暂停或终止部分功能。
           </p>
         </section>

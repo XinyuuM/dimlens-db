@@ -30,11 +30,11 @@ export function SiteHeader() {
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2 rounded-sm"
-          aria-label="DMRing 动漫羚 首页"
+          aria-label="DimLens黑板报 首页"
         >
           <Image src="/logo.svg" alt="" width={22} height={22} priority />
           <span className="text-[15px] font-medium tracking-tight text-text-emphasis">
-            DMRing 动漫羚
+            DimLens黑板报
           </span>
         </Link>
 

@@ -14,9 +14,9 @@ export default function AboutPage() {
 
       <div className="mt-8 max-w-160 space-y-8 text-sm leading-relaxed text-text-secondary">
         <section>
-          <h2 className="text-lg font-medium text-text-emphasis">DMRing 动漫羚 是什么</h2>
+          <h2 className="text-lg font-medium text-text-emphasis">DimLens黑板报 是什么</h2>
           <p className="mt-3">
-            DMRing 动漫羚是一个自建数据的番剧排期、评分与 PV 资料库。我们按季度整理新番的播出时间、条目资料与宣传视频，
+            DimLens黑板报是一个自建数据的番剧排期、评分与 PV 资料库。我们按季度整理新番的播出时间、条目资料与宣传视频，
             并将日本标准时间（JST）统一换算为北京时间（UTC+8）展示，方便中文观众追番。
           </p>
         </section>

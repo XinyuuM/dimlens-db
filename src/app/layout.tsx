@@ -15,12 +15,18 @@ const notoSansSc = Noto_Sans_SC({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://platform.dimlens.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "DMRing 动漫羚 – 番剧排期与资料库",
-    template: "%s – DMRing 动漫羚",
+    default: "DimLens黑板报 – 番剧排期与资料库",
+    template: "%s – DimLens黑板报",
   },
   description: "自建数据的番剧排期、评分与 PV 资料库",
+  openGraph: {
+    siteName: "DimLens黑板报",
+  },
 };
 
 // 主题初始化：localStorage 记忆 > prefers-color-scheme；内联在 head 避免闪动
