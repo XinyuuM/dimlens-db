@@ -84,6 +84,28 @@ function cellText(v: unknown): string {
   return String(v).trim();
 }
 
+/**
+ * 解析别名单元格：常规「、|，；换行」分隔文本之外，兼容收集表偶发的
+ * Python dict 序列化片段（如 [{'v': '神渣☆偶像'}, {'v': 'Kami Kuzu☆Idol'}]，
+ * 源自 AI 抓取 Bangumi infobox 时未展开结构），提取每个 dict 的 v 值作别名。
+ */
+function parseAliases(raw: string): string[] {
+  if (!raw) return [];
+  const out: string[] = [];
+  const dictRe = /\{[^{}]*'v'\s*:\s*'((?:[^'\\]|\\.)*)'[^{}]*\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = dictRe.exec(raw)) !== null) {
+    const v = m[1].replace(/\\'/g, "'").trim();
+    if (v) out.push(v);
+  }
+  const rest = raw.replace(/\[\s*\{[^{}]*'v'[\s\S]*?\}\s*(,\s*\{[^{}]*'v'[^{}]*\}\s*)*\]/g, "、");
+  for (const seg of rest.split(/[、|｜,，;；\n]/)) {
+    const a = seg.trim();
+    if (a) out.push(a);
+  }
+  return [...new Set(out)];
+}
+
 /** Excel 日期（序列号 / Date / 字符串）→ YYYY-MM-DD */
 function cellDate(v: unknown): string | null {
   if (v == null || v === "") return null;
@@ -163,9 +185,7 @@ function normalizeRow(raw: Record<string, unknown>): NormalizedRow | null {
     bangumi_id: cellInt(get("Bangumi ID", "bangumi_id", "bgm_id")),
     summary: cellText(get("简介", "summary")) || null,
     studio: cellText(get("制作", "studio", "制作公司")) || null,
-    aliases: aliasesRaw
-      ? aliasesRaw.split(/[、|｜,，;；\n]/).map((a) => a.trim()).filter(Boolean)
-      : [],
+    aliases: parseAliases(aliasesRaw),
     air_weekday: airWeekday,
     air_time: airTime,
     note: cellText(get("备注", "note")) || null,
