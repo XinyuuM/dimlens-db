@@ -69,7 +69,7 @@ function buildPatch(n: NormalizedRow): Record<string, unknown> {
   if (n.eps != null) p.eps = n.eps;
   if (n.total_episodes != null) p.totalEpisodes = n.total_episodes;
   if (n.date) p.date = new Date(`${n.date}T00:00:00Z`);
-  if (n.platform) p.platform = n.platform;
+  if (n.platform) p.platform = n.platform.slice(0, 255);
   if (n.air_weekday != null) p.airWeekday = n.air_weekday;
   if (n.air_time) p.airTime = timeToDate(n.air_time);
   return p;
@@ -690,7 +690,7 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
               nameCn: n.name_cn,
               summary: n.summary,
               date: n.date ? new Date(`${n.date}T00:00:00Z`) : null,
-              platform: n.platform,
+              platform: n.platform?.slice(0, 255),
               eps: n.eps,
               totalEpisodes: n.total_episodes,
               coverUrl: n.cover_url,
