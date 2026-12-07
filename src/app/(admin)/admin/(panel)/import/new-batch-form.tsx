@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createBatchAction } from "./actions";
-import { FormField, inputCls, selectCls, btnPrimary } from "@/components/admin-ui";
+import { FormField, inputCls, selectCls, btnPrimary, SeasonSelect, type SeasonOption } from "@/components/admin-ui";
 
 function SubmitBtn() {
   const { pending } = useFormStatus();
@@ -15,7 +15,13 @@ function SubmitBtn() {
 }
 
 /** 新建批次：季度 + 来源 + 备注（成功后由 Action redirect 到批次详情） */
-export function NewBatchForm({ seasons }: { seasons: { id: string; label: string }[] }) {
+export function NewBatchForm({
+  seasons,
+  currentSeasonId,
+}: {
+  seasons: SeasonOption[];
+  currentSeasonId?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [state, formAction] = useActionState(createBatchAction, null);
 
@@ -35,13 +41,13 @@ export function NewBatchForm({ seasons }: { seasons: { id: string; label: string
       {open && (
         <form action={formAction} className="grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <FormField label="目标季度" htmlFor="nb-season" error={state && !state.ok ? state.fieldErrors?.seasonId : undefined}>
-            <select id="nb-season" name="seasonId" className={`${selectCls} w-full`} defaultValue={seasons[0]?.id ?? ""}>
-              {seasons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <SeasonSelect
+              id="nb-season"
+              name="seasonId"
+              className={`${selectCls} w-full`}
+              seasons={seasons}
+              currentId={currentSeasonId}
+            />
           </FormField>
           <FormField label="来源" htmlFor="nb-source">
             <select id="nb-source" name="source" className={`${selectCls} w-full`} defaultValue="ai">

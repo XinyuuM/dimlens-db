@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listBatches } from "@/lib/queries/admin";
-import { formatDateCn } from "@/lib/format";
+import { formatDateCn, beijingNow } from "@/lib/format";
 import { StatusDot } from "@/components/admin-ui";
 import { AdminPageHeader, AdminTable, AdminTabs, TH, TD } from "@/components/admin-ui";
 import { NewBatchForm } from "./new-batch-form";
@@ -43,13 +43,23 @@ export default async function AdminImportPage({
     return String(n);
   }
 
+  // 当前季 id（按北京时间），供季度选择器标记与默认选中
+  const bj = beijingNow();
+  const seasonOptions = seasons.map((s) => ({
+    id: s.id.toString(),
+    year: s.year,
+    quarter: s.quarter,
+    label: s.label,
+  }));
+  const currentSeasonId = seasons.find((s) => s.year === bj.year && s.quarter === bj.quarter)?.id.toString();
+
   return (
     <div>
       <AdminPageHeader title="导入" caption="AI 收集表 → 校验 → 复核匹配 → 提升入库 → 发布" />
 
       {/* 新建批次 + 上传收集表（§8.3 入口） */}
       <div className="mb-6 flex flex-col gap-3 lg:flex-row">
-        <NewBatchForm seasons={seasons.map((s) => ({ id: s.id.toString(), label: s.label }))} />
+        <NewBatchForm seasons={seasonOptions} currentSeasonId={currentSeasonId} />
         <UploadSheetForm batches={uploadable.map((b) => ({ id: b.id.toString(), label: `#${b.id} ${b.season?.label ?? ""}` }))} />
       </div>
 

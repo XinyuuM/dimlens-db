@@ -2,17 +2,19 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { selectCls } from "@/components/admin-ui";
+import { selectCls, SeasonSelect, type SeasonOption } from "@/components/admin-ui";
 
 /** 条目列表筛选：搜索词 + 季度 + 状态 + 类型（写入 URL） */
 export function AdminSubjectFilters({
   seasons,
+  currentSeasonId,
   q,
   seasonId,
   status,
   medium,
 }: {
-  seasons: { id: string; label: string }[];
+  seasons: SeasonOption[];
+  currentSeasonId?: string;
   q: string;
   seasonId: string;
   status: string;
@@ -56,19 +58,15 @@ export function AdminSubjectFilters({
         </button>
       </form>
 
-      <select
+      <SeasonSelect
+        seasons={seasons}
+        currentId={currentSeasonId}
+        includeAll
+        className={selectCls}
+        ariaLabel="按季度筛选"
         value={seasonId}
         onChange={(e) => update({ seasonId: e.target.value })}
-        className={selectCls}
-        aria-label="按季度筛选"
-      >
-        <option value="">全部季度</option>
-        {seasons.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label}
-          </option>
-        ))}
-      </select>
+      />
 
       <select
         value={status}

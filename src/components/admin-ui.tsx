@@ -1,6 +1,6 @@
 // 后台组件配方（§5.4）：DataTable / StatusDot / FormField / 按钮配方 / 确认对话框 / Tabs
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 
 // ---- 状态点配色（§5.4 StatusDot）----
 
@@ -157,6 +157,72 @@ export function FormField({
         <p className="mt-1 text-xs text-text-secondary">{hint}</p>
       ) : null}
     </div>
+  );
+}
+
+// ---- SeasonSelect（季度下拉：按年分组、当前季标记与默认选中）----
+
+export type SeasonOption = { id: string; year: number; quarter: number; label: string };
+
+const QUARTER_CN = ["", "冬", "春", "夏", "秋"];
+
+/**
+ * 季度下拉：年份 <optgroup> 分组（新→旧），当前季标「（当前）」并默认选中。
+ * defaultValue 优先于当前季；传 value + onChange 则转为受控模式。
+ * currentId 由调用方（server）按北京时间算好传入，组件不做时钟依赖。
+ */
+export function SeasonSelect({
+  seasons,
+  currentId,
+  name,
+  id,
+  className,
+  includeAll = false,
+  allLabel = "全部季度",
+  defaultValue,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  seasons: SeasonOption[];
+  currentId?: string;
+  name?: string;
+  id?: string;
+  className?: string;
+  includeAll?: boolean;
+  allLabel?: string;
+  defaultValue?: string;
+  value?: string;
+  onChange?: (e: ChangeEvent<HTMLSelectElement>) => void;
+  ariaLabel?: string;
+}) {
+  const fallback = defaultValue ?? currentId ?? seasons[0]?.id ?? "";
+  // seasons 已按 year desc / quarter desc 排序，按相邻年份聚组即保序
+  const groups: { year: number; items: SeasonOption[] }[] = [];
+  for (const s of seasons) {
+    const last = groups[groups.length - 1];
+    if (last && last.year === s.year) last.items.push(s);
+    else groups.push({ year: s.year, items: [s] });
+  }
+  return (
+    <select
+      name={name}
+      id={id}
+      className={className}
+      aria-label={ariaLabel}
+      {...(onChange ? { value, onChange } : { defaultValue: fallback })}
+    >
+      {includeAll && <option value="">{allLabel}</option>}
+      {groups.map((g) => (
+        <optgroup key={g.year} label={String(g.year)}>
+          {g.items.map((s) => (
+            <option key={s.id} value={s.id}>
+              {`${QUARTER_CN[s.quarter] ?? s.quarter}季${s.id === currentId ? "（当前）" : ""}`}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
   );
 }
 

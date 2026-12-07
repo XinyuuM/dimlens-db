@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatDateCn, formatScore, MEDIUM_LABEL } from "@/lib/format";
+import { formatDateCn, formatScore, MEDIUM_LABEL, beijingNow } from "@/lib/format";
 import { adminListSubjects, listSeasons } from "@/lib/queries/admin";
 import { StatusDot } from "@/components/admin-ui";
 import { AdminPageHeader, AdminTable, TH, TD } from "@/components/admin-ui";
@@ -38,12 +38,21 @@ export default async function AdminSubjectsPage({
   if (sp.status) pageBase.status = sp.status;
   if (sp.medium) pageBase.medium = sp.medium;
 
+  const bj = beijingNow();
+  const currentSeasonId = seasons.find((s) => s.year === bj.year && s.quarter === bj.quarter)?.id.toString();
+
   return (
     <div>
       <AdminPageHeader title="条目管理" caption={`共 ${total} 条 · 点击行内「校对」进入条目校对页`} />
 
       <AdminSubjectFilters
-        seasons={seasons.map((s) => ({ id: s.id.toString(), label: s.label }))}
+        seasons={seasons.map((s) => ({
+          id: s.id.toString(),
+          year: s.year,
+          quarter: s.quarter,
+          label: s.label,
+        }))}
+        currentSeasonId={currentSeasonId}
         {...filterState}
       />
 
