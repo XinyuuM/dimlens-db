@@ -178,18 +178,17 @@ export default async function BatchDetailPage({ params }: { params: Promise<{ id
                   <td className={TD}>
                     {!imported && (
                       <div className="flex flex-col gap-1.5">
-                        {!row.subjectId && (
-                          <form action={markRowNewAction}>
-                            <input type="hidden" name="stagingId" value={row.id.toString()} />
-                            <button
-                              type="submit"
-                              disabled={row.status === "invalid"}
-                              className="text-xs text-hue-blue hover:underline disabled:cursor-not-allowed disabled:text-text-tertiary disabled:no-underline"
-                            >
-                              标记新建
-                            </button>
-                          </form>
-                        )}
+                        {/* 有匹配建议的行同样可标记新建（会清空建议，续作/不同放送期走此路径） */}
+                        <form action={markRowNewAction}>
+                          <input type="hidden" name="stagingId" value={row.id.toString()} />
+                          <button
+                            type="submit"
+                            disabled={row.status === "invalid"}
+                            className="text-xs text-hue-blue hover:underline disabled:cursor-not-allowed disabled:text-text-tertiary disabled:no-underline"
+                          >
+                            标记新建
+                          </button>
+                        </form>
                         <form action={skipRowAction}>
                           <input type="hidden" name="stagingId" value={row.id.toString()} />
                           <button
