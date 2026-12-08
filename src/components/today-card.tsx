@@ -28,9 +28,9 @@ export function TodayCard({
   return (
     <Link
       href={`/anime/${subject.slug}`}
-      className="group flex gap-4 rounded-xl border border-hairline bg-surface p-3 transition-colors duration-short ease-curve-a hover:bg-primary-2 motion-reduce:transition-none"
+      className="group flex gap-4 rounded-xl bg-surface p-3 transition-colors duration-short ease-curve-a hover:bg-primary-2 motion-reduce:transition-none"
     >
-      <div className="relative aspect-2/3 w-22 shrink-0 overflow-hidden rounded-md border border-hairline bg-surface-tertiary">
+      <div className="relative aspect-2/3 w-22 shrink-0 overflow-hidden rounded-md bg-surface-tertiary">
         <CoverImage
           src={subject.coverUrl}
           alt={subject.nameCn || subject.name}
