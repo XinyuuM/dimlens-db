@@ -202,12 +202,26 @@ export function RelationGroups({
   type Flat = { id: string; label: string; group: string; s: NonNullable<RelationEdge["subject"]> };
   const flat: Flat[] = [];
 
-  for (const e of [...from, ...to]) {
+  // 入边 relation 是 Bangumi 源条目视角（对方声明「本条目是我的前传/续集」），
+  // 展示在本条目页面时需反转方向词，否则续作会显示成「前传」
+  const REL_INVERT: Record<string, string> = { 前传: "续作", 续集: "前传", 续作: "前传" };
+
+  for (const e of from) {
     const s = e.subject;
     if (!s || s.dataStatus !== "published") continue;
     flat.push({
       id: `${e.id}-${s.slug}`,
       label: e.relation || e.relationGroup,
+      group: e.relationGroup,
+      s,
+    });
+  }
+  for (const e of to) {
+    const s = e.subject;
+    if (!s || s.dataStatus !== "published") continue;
+    flat.push({
+      id: `${e.id}-${s.slug}`,
+      label: REL_INVERT[e.relation] ?? (e.relation || e.relationGroup),
       group: e.relationGroup,
       s,
     });
