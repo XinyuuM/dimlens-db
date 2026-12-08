@@ -3,8 +3,9 @@ import { getStatsRows } from "@/lib/queries/public";
 import { buildStatsData } from "@/lib/stats-clean";
 import { StatsPanels } from "@/components/stats-panels";
 
-// ISR：与排期页同节奏，5 分钟重新聚合
-export const revalidate = 300;
+// 动态渲染：统计页访问频率低，每请求现查库聚合（实测开销可忽略），
+// 换取导入/发布后数据即时生效——容器内 Next 16 的 ISR 后台再生不生效（stale 后不再生）。
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "数据统计 – DimLens黑板报",
