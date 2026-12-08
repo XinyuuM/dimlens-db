@@ -550,3 +550,27 @@ export const listSeasonOptions = cache(async (): Promise<SeasonOption[]> => {
   }
   return [...byYear.entries()].map(([year, quarters]) => ({ year, quarters }));
 });
+
+// ---------- 统计页（/stats） ----------
+
+/** 统计页原始行：只取聚合所需的最小字段；清洗在 buildStatsData 中进行 */
+export type StatsRow = {
+  season: { year: number; quarter: number; label: string } | null;
+  medium: string;
+  nsfw: boolean;
+  tags: Array<{ name: string }>;
+  infoboxes: Array<{ value: unknown }>;
+};
+
+export const getStatsRows = cache(async (): Promise<StatsRow[]> => {
+  return prisma.subject.findMany({
+    where: PUBLISHED,
+    select: {
+      season: { select: { year: true, quarter: true, label: true } },
+      medium: true,
+      nsfw: true,
+      tags: { select: { name: true } },
+      infoboxes: { where: { key: "播放电视台" }, select: { value: true } },
+    },
+  });
+});

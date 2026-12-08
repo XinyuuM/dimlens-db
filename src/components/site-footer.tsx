@@ -14,7 +14,10 @@ const EXPLORE: FooterLink[] = [
 // 「数据与来源」列直接引用公告「数据援引声明」（/announcements/source-lenstv）
 const RESOURCES: FooterLink[] = [{ href: "/announcements/source-lenstv", label: "数据援引声明" }];
 
-const SUPPORT: FooterLink[] = [{ href: "https://status.dimlens.com/", label: "服务状态", external: true }];
+const SUPPORT: FooterLink[] = [
+  { href: "/stats", label: "数据统计" },
+  { href: "https://status.dimlens.com/", label: "服务状态", external: true },
+];
 
 const POLICIES: FooterLink[] = [{ href: "/policies/terms-of-use", label: "使用条款" }];
 
