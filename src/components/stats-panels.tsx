@@ -324,6 +324,17 @@ export function StatsPanels({ data }: { data: StatsData }) {
         yName="条目数"
         className="lg:col-span-2"
       />
+
+      {/* 5. 流媒体平台趋势（独占一排） */}
+      <TrendPanel
+        title="流媒体平台趋势"
+        desc="条目渠道信息（平台字段与播放电视台等配信渠道）中识别的线上流媒体平台收录数；一条目多平台分别计入，仅展示库内有数据的平台"
+        ariaLabel="各季度流媒体平台收录数堆叠面积图"
+        categories={categories}
+        trend={data.platformTrend}
+        yName="收录数"
+        className="lg:col-span-2"
+      />
     </div>
   );
 }

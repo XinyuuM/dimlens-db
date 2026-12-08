@@ -190,6 +190,83 @@ export function firstStationText(value: unknown): string | null {
   return null;
 }
 
+/** infobox value（JSON）→ 全部渠道文本（string / string[] 兼容，多渠道以 " / " 连接） */
+export function allChannelText(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    const parts = value.filter((x): x is string => typeof x === "string");
+    if (parts.length > 0) return parts.join(" / ");
+  }
+  return null;
+}
+
+// ---------- 渠道信息来源 ----------
+
+/**
+ * 渠道类 infobox key 清单（2026-12 全库 key 分布摸底定稿）。
+ * 播放电视台之外，「其他电视台」1102 条、「在线播放平台」107 条及若干配信类 key
+ * 均含流媒体渠道信息（扩展后 Netflix 19→83 / ABEMA 5→57 / U-NEXT 0→17）。
+ * 顺序即合并优先级（播放电视台最前，地面波首 token 归一依赖此序）。
+ */
+export const CHANNEL_INFOBOX_KEYS: ReadonlyArray<string> = [
+  "播放电视台",
+  "其他电视台",
+  "播放电视网",
+  "电视台",
+  "在线播放平台",
+  "在线平台",
+  "播放平台",
+  "播放网站",
+  "网络配信",
+  "网路配信",
+  "网络平台",
+  "配信平台",
+  "配信网站",
+  "先行配信",
+];
+
+/** 国内平台 bilibili/爱奇艺/腾讯视频等不在渠道信息内（仅出现在製作名单与 PV 托管，非播出渠道） */
+
+// ---------- 线上流媒体平台 ----------
+
+/**
+ * 线上流媒体平台识别清单（2026-12 全库 Subject.platform + 渠道类 infobox 扫描定稿）。
+ * 渠道主源 = Subject.platform（1615 条非空，站内详情页 meta 行同源）：
+ * 国内平台哔哩哔哩 304 / 爱奇艺 71 / 腾讯视频 47 / AcFun 39 / 优酷 39 / 芒果TV 1，
+ * 日方流媒体 Netflix 77 / ABEMA 40 / Crunchyroll 20 等。清单顺序即图例顺序。
+ * 一条目命中多个平台时分别计入（同平台天然去重）。
+ */
+const STREAMING_PLATFORMS: ReadonlyArray<{ name: string; re: RegExp }> = [
+  { name: "哔哩哔哩", re: /哔哩哔哩|bilibili/i },
+  { name: "AcFun", re: /acfun/i },
+  { name: "爱奇艺", re: /爱奇艺|iqiyi/i },
+  { name: "腾讯视频", re: /腾讯视频|腾讯动漫/ },
+  { name: "优酷", re: /优酷|youku/i },
+  { name: "芒果TV", re: /芒果TV/i },
+  { name: "Netflix", re: /netflix/i },
+  { name: "Amazon Prime", re: /amazon|prime video|プライム/i },
+  { name: "dアニメストア", re: /dアニメ/i },
+  { name: "Hulu", re: /hulu/i },
+  { name: "ABEMA", re: /abema/i },
+  { name: "U-NEXT", re: /u-next|u next/i },
+  { name: "ニコニコ", re: /ニコニコ|niconico/i },
+  { name: "FOD", re: /fod/i },
+  { name: "バンダイチャンネル", re: /バンダイチャンネル/i },
+  { name: "Disney+", re: /disney|ディズニー/i },
+  { name: "TVer", re: /tver/i },
+  { name: "TELASA", re: /telasa/i },
+  { name: "Lemino", re: /lemino|dtv/i }, // dTV 为 Lemino 前身，历史渠道文本仍有 dTV
+  { name: "DMM TV", re: /dmm/i },
+  { name: "アニメ放題", re: /アニメ放題/i },
+  { name: "Crunchyroll", re: /crunchyroll/i },
+  { name: "YouTube", re: /youtube/i },
+];
+
+/** 渠道全文 → 命中的流媒体平台名列表 */
+export function detectStreamingPlatforms(text: string): string[] {
+  return STREAMING_PLATFORMS.filter((p) => p.re.test(text)).map((p) => p.name);
+}
+
 // ---------- 形式分布 ----------
 
 const MEDIUM_LABEL: Readonly<Record<string, string>> = {
@@ -211,7 +288,10 @@ export type StatsInputRow = {
   medium: string;
   nsfw: boolean;
   tags: Array<{ name: string }>;
-  infoboxes: Array<{ value: unknown }>;
+  /** 站内渠道主源（Subject.platform，详情页 meta 行同源） */
+  platform: string | null;
+  /** 渠道类 infobox（CHANNEL_INFOBOX_KEYS 命中的键值） */
+  infoboxes: Array<{ key: string; value: unknown }>;
 };
 
 export type StatItem = { name: string; n: number; pct: number; delta: number | null };
@@ -242,6 +322,8 @@ export type StatsData = {
   sourceTrend: TrendSeries[];
   /** 形式季度条目数（顺序沿用全库形式分布） */
   mediumTrend: TrendSeries[];
+  /** 线上流媒体平台季度收录数（一条目多平台分别计入） */
+  platformTrend: TrendSeries[];
 };
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -288,6 +370,7 @@ export function buildStatsData(rows: StatsInputRow[]): StatsData {
   const seasonTagCounts: Array<Map<string, number>> = [];
   const seasonSourceCounts: Array<Map<string, number>> = [];
   const seasonMediumCounts: Array<Map<string, number>> = [];
+  const seasonStreamingCounts: Array<Map<string, number>> = [];
   const sortedKeys = [...groups.keys()].sort((a, b) => a - b);
   let prevTags: StatItem[] | undefined;
   let prevPlatforms: StatItem[] | undefined;
@@ -302,6 +385,7 @@ export function buildStatsData(rows: StatsInputRow[]): StatsData {
     const platCounts = new Map<string, number>();
     const sourceCounts = new Map<string, number>();
     const mediumSeasonCounts = new Map<string, number>();
+    const streamCounts = new Map<string, number>();
     let stationCount = 0;
 
     for (const row of groupRows) {
@@ -321,12 +405,23 @@ export function buildStatsData(rows: StatsInputRow[]): StatsData {
         tagCounts.set(canonical, (tagCounts.get(canonical) ?? 0) + 1);
       }
 
-      const box = row.infoboxes[0];
-      const text = box ? firstStationText(box.value) : null;
+      // 渠道文本：platform 字段为主源，合并全部渠道类 infobox（按 CHANNEL_INFOBOX_KEYS 优先级排序）
+      const boxes = [...row.infoboxes].sort(
+        (a, b) =>
+          CHANNEL_INFOBOX_KEYS.indexOf(a.key) - CHANNEL_INFOBOX_KEYS.indexOf(b.key),
+      );
+      const texts = [row.platform, ...boxes.map((b) => allChannelText(b.value))].filter(
+        (t): t is string => t !== null && t !== "",
+      );
+      const text = texts.length > 0 ? texts.join(" / ") : null;
       if (text) {
         stationCount += 1;
         const label = classifyBroadcaster(text);
         platCounts.set(label, (platCounts.get(label) ?? 0) + 1);
+        // 流媒体平台收录数：渠道全文匹配，一条目可同时计入多个平台
+        for (const platform of detectStreamingPlatforms(text)) {
+          streamCounts.set(platform, (streamCounts.get(platform) ?? 0) + 1);
+        }
       }
     }
 
@@ -358,6 +453,7 @@ export function buildStatsData(rows: StatsInputRow[]): StatsData {
     seasonTagCounts.push(tagCounts);
     seasonSourceCounts.push(sourceCounts);
     seasonMediumCounts.push(mediumSeasonCounts);
+    seasonStreamingCounts.push(streamCounts);
 
     prevTags = tags;
     prevPlatforms = platforms;
@@ -397,5 +493,9 @@ export function buildStatsData(rows: StatsInputRow[]): StatsData {
     tagTrend,
     sourceTrend: trendBy(SOURCE_ORDER, seasonSourceCounts),
     mediumTrend: trendBy(mediumDist.map((m) => m.name), seasonMediumCounts),
+    platformTrend: trendBy(
+      STREAMING_PLATFORMS.map((p) => p.name),
+      seasonStreamingCounts,
+    ),
   };
 }

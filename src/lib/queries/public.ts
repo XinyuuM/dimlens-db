@@ -3,6 +3,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { airTimeToBeijingMinutes, beijingNow, slugToQuarter } from "@/lib/format";
+import { CHANNEL_INFOBOX_KEYS } from "@/lib/stats-clean";
 
 export const PUBLISHED = { dataStatus: "published" as const };
 
@@ -558,8 +559,9 @@ export type StatsRow = {
   season: { year: number; quarter: number; label: string } | null;
   medium: string;
   nsfw: boolean;
+  platform: string | null;
   tags: Array<{ name: string }>;
-  infoboxes: Array<{ value: unknown }>;
+  infoboxes: Array<{ key: string; value: unknown }>;
 };
 
 export const getStatsRows = cache(async (): Promise<StatsRow[]> => {
@@ -569,8 +571,9 @@ export const getStatsRows = cache(async (): Promise<StatsRow[]> => {
       season: { select: { year: true, quarter: true, label: true } },
       medium: true,
       nsfw: true,
+      platform: true,
       tags: { select: { name: true } },
-      infoboxes: { where: { key: "播放电视台" }, select: { value: true } },
+      infoboxes: { where: { key: { in: [...CHANNEL_INFOBOX_KEYS] } }, select: { key: true, value: true } },
     },
   });
 });
