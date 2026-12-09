@@ -8,11 +8,13 @@ import { CloseIcon, MenuIcon } from "./icons";
 import { SearchInput } from "./search-input";
 import { ThemeToggle } from "./theme-toggle";
 
-const NAV = [
+type NavItem = { href: string; label: string; external?: boolean };
+
+const NAV: NavItem[] = [
   { href: "/schedule", label: "排期" },
   { href: "/research", label: "研究" },
   { href: "/blog", label: "博文" },
-  { href: "/announcements", label: "公告" },
+  { href: "https://cisr.dimlens.com/", label: "期刊", external: true },
 ];
 
 /** 公开区顶栏：固定 54px + 毛玻璃 + 底部发丝线；≥1020px 横排导航 + 搜索胶囊，窄屏收纳进抽屉 */
@@ -40,20 +42,32 @@ export function SiteHeader() {
 
         {/* 桌面导航（≥1020px） */}
         <nav className="ms-2 hidden min-[1020px]:flex min-[1020px]:items-center min-[1020px]:gap-1">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              className={`rounded-full px-3 py-1.5 text-[15px] transition-colors duration-short ease-curve-a hover:bg-primary-4 hover:text-text-emphasis motion-reduce:transition-none ${
-                isActive(item.href)
-                  ? "bg-primary-4 text-text-emphasis"
-                  : "text-text-secondary"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {NAV.map((item) =>
+            item.external ? (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full px-3 py-1.5 text-[15px] transition-colors duration-short ease-curve-a hover:bg-primary-4 hover:text-text-emphasis motion-reduce:transition-none text-text-secondary"
+              >
+                {item.label}
+              </a>
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={`rounded-full px-3 py-1.5 text-[15px] transition-colors duration-short ease-curve-a hover:bg-primary-4 hover:text-text-emphasis motion-reduce:transition-none ${
+                  isActive(item.href)
+                    ? "bg-primary-4 text-text-emphasis"
+                    : "text-text-secondary"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="ms-auto flex items-center gap-2">
@@ -97,20 +111,32 @@ export function SiteHeader() {
           <div className="pb-2">
             <SearchInput placeholder="搜索番剧…" />
           </div>
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              className={`rounded-lg px-3 py-2.5 text-[17px] ${
-                isActive(item.href)
-                  ? "bg-primary-4 text-text-emphasis"
-                  : "text-text-secondary"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {NAV.map((item) =>
+            item.external ? (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg px-3 py-2.5 text-[17px] text-text-secondary"
+              >
+                {item.label}
+              </a>
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={`rounded-lg px-3 py-2.5 text-[17px] ${
+                  isActive(item.href)
+                    ? "bg-primary-4 text-text-emphasis"
+                    : "text-text-secondary"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ),
+          )}
         </div>
       </div>
     </header>

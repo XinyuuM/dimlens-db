@@ -12,66 +12,26 @@ export default function AboutPage() {
         关于我们
       </h1>
 
-      <div className="mt-8 max-w-160 space-y-8 text-sm leading-relaxed text-text-secondary">
+      {/* 宣言：DimLens 是什么 */}
+      <div className="mt-10 max-md:mt-8">
+        <p className="text-[clamp(1.375rem,1.15rem+1.3vw,2.25rem)] font-medium leading-snug tracking-[-0.02em] text-text-emphasis">
+          DimLens 是一个 ACGN 文化研究小组。
+        </p>
+        <p className="mt-2 text-[clamp(1.375rem,1.15rem+1.3vw,2.25rem)] font-medium leading-snug tracking-[-0.02em] text-text-secondary">
+          由动画（Anime）开始，不止于动画。
+        </p>
+      </div>
+
+      <div className="mt-10 max-w-160 space-y-8 text-sm leading-relaxed text-text-secondary max-md:mt-8">
         <section>
-          <h2 className="text-lg font-medium text-text-emphasis">DimLens黑板报 是什么</h2>
+          
           <p className="mt-3">
-            DimLens黑板报是一个自建数据的番剧排期、评分与 PV 资料库。我们按季度整理新番的播出时间、条目资料与宣传视频，
-            并将日本标准时间（JST）统一换算为北京时间（UTC+8）展示，方便中文观众追番。
+            以动画为起点，逐步延伸至漫画、游戏、轻小说等更广阔的 ACGN
+            领域，尝试用数据的严谨与评论的温度，记录这个时代的二次元文化。
           </p>
         </section>
 
-        <section>
-          <h2 className="text-lg font-medium text-text-emphasis">我们提供</h2>
-          <ul className="mt-3 list-disc space-y-1.5 ps-5">
-            <li>季度排期：日历与列表双视图，支持按星期检索今日放送</li>
-            <li>条目资料：制作信息、章节、角色、关联系列与 PV 合集</li>
-            <li>系列聚合：跨季续播作品按系列归档，便于完整追看</li>
-            <li>研究博文：数据筛选标准、评分解读与方法论长文</li>
-            <li>站点公告：功能上线与数据修正的重要通知</li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-medium text-text-emphasis">数据与版权</h2>
-          <p className="mt-3">
-            条目元数据与评分来自{" "}
-            <a
-              href="https://bgm.tv"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-primary-44 underline-offset-2 hover:text-text-emphasis"
-            >
-              Bangumi 番组计划
-            </a>
-            ，PV 视频来自{" "}
-            <a
-              href="https://www.bilibili.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-primary-44 underline-offset-2 hover:text-text-emphasis"
-            >
-              bilibili
-            </a>
-            。相关作品的版权归原制作委员会及权利方所有，本站仅作信息聚合与展示。
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-medium text-text-emphasis">联系我们</h2>
-          <p className="mt-3">
-            站点由 XinyuuDB 与 H萌 维护。如发现数据错误或功能问题，欢迎在{" "}
-            <a
-              href="https://github.com/XinyuuM/dimlens-db/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-primary-44 underline-offset-2 hover:text-text-emphasis"
-            >
-              GitHub 仓库
-            </a>{" "}
-            提交 issue。
-          </p>
-        </section>
+        
       </div>
     </div>
   );
