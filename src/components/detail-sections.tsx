@@ -81,56 +81,6 @@ export function TagCloud({ tags }: { tags: Array<{ id: number; name: string; cou
 
 // ---------- CAST / STAFF ----------
 
-type CastRow = {
-  id: number;
-  role: string;
-  character: {
-    id: number;
-    name: string;
-    actors: Array<{ person: { id: number; name: string } }>;
-  };
-};
-
-/** CAST：按 主角 /配角 分组；每行 = 角色名 + CV */
-export function CastList({ rows }: { rows: CastRow[] }) {
-  if (rows.length === 0) {
-    return <p className="text-sm text-text-tertiary">暂无制作信息</p>;
-  }
-  const main = rows.filter((r) => r.role === "main");
-  const support = rows.filter((r) => r.role !== "main");
-
-  return (
-    <div className="flex flex-col gap-4">
-      {[
-        { label: "主角", items: main },
-        { label: "配角", items: support },
-      ].map(
-        (group) =>
-          group.items.length > 0 && (
-            <div key={group.label}>
-              <p className="mb-2 text-xs text-text-tertiary">{group.label}</p>
-              <ul className="grid grid-cols-1 gap-x-8 gap-y-0 md:grid-cols-2">
-                {group.items.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-baseline justify-between gap-4 border-b border-hairline py-2.5 last:border-b-0"
-                  >
-                    <span className="text-sm text-text-emphasis">
-                      {r.character.name}
-                    </span>
-                    <span className="text-sm text-text-secondary">
-                      {r.character.actors.map((a) => a.person.name).join(" / ") || "—"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ),
-      )}
-    </div>
-  );
-}
-
 type StaffRow = { id: number; relation: string; person: { id: number; name: string } };
 
 /** STAFF：按 relation 分组（制作总指挥 / 系列 / 剧本 等） */

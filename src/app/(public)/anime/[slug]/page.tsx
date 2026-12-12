@@ -9,11 +9,11 @@ import { SummaryText } from "@/components/summary-text";
 import {
   InfoboxList,
   TagCloud,
-  CastList,
   StaffList,
   StudioList,
   RelationGroups,
 } from "@/components/detail-sections";
+import { CastList } from "@/components/cast-list";
 import { PvPlayer, type PvItem } from "@/components/pv-player";
 import { EpisodeTable } from "@/components/episode-table";
 import { HeroMedia } from "@/components/hero-media";
