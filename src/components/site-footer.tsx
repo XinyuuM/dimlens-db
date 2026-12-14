@@ -67,7 +67,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-1.5 border-t border-hairline pt-6 text-xs leading-relaxed text-text-tertiary max-md:mt-9">
-          <p>© 2026 DimLens · XinyuuDB · H萌 保留所有权利</p>
+          <p>© 2026 Hakufox · XinyuuDB · H萌 保留所有权利</p>
           <p>
             条目元数据与评分来自
             <a

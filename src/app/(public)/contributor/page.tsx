@@ -14,7 +14,7 @@ export default function ContributorPage() {
 
       <div className="mt-8 max-w-160 space-y-8 text-sm leading-relaxed text-text-secondary">
         <p>
-          DimLens黑板报的数据与功能由社区共同维护，欢迎以以下方式参与：
+          雪狐黑板报的数据与功能由社区共同维护，欢迎以以下方式参与：
         </p>
 
         <section>

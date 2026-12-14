@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPublishedResearchPost(slug);
   if (!p) return {};
   return {
-    title: { absolute: `${p.title} – DimLens黑板报` }, // absolute：已含品牌后缀，不再走根模板
+    title: { absolute: `${p.title} – 雪狐黑板报` }, // absolute：已含品牌后缀，不再走根模板
     description: p.contentMd.slice(0, 150),
     alternates: { canonical: `/research/${slug}` },
   };

@@ -20,12 +20,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://platform.dimlens.c
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "DimLens黑板报 – 番剧排期与资料库",
-    template: "%s – DimLens黑板报",
+    default: "雪狐黑板报 – 番剧排期与资料库",
+    template: "%s – 雪狐黑板报",
   },
   description: "自建数据的番剧排期、评分与 PV 资料库",
   openGraph: {
-    siteName: "DimLens黑板报",
+    siteName: "雪狐黑板报",
   },
 };
 

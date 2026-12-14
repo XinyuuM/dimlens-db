@@ -8,7 +8,7 @@ import { StatsPanels } from "@/components/stats-panels";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "数据统计 – DimLens黑板报",
+  title: { absolute: "数据统计 – 雪狐黑板报" },
   description:
     "季度收录条目、内容标签趋势、形式分布与改编来源趋势的季度统计。",
   alternates: { canonical: "/stats" },

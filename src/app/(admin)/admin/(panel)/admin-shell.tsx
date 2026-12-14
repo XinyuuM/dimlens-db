@@ -32,9 +32,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {/* 侧栏（桌面） */}
       <aside className="fixed inset-y-0 start-0 z-40 hidden w-60 flex-col border-e border-hairline bg-surface-secondary lg:flex">
         <div className="flex h-14 items-center gap-2 border-b border-hairline px-5">
-          <Image src="/logo.svg" alt="" width={22} height={22} />
+          <Image src="/logo.png" alt="" width={22} height={22} />
           <span className="text-[15px] font-medium tracking-tight text-text-emphasis">
-            DimLens黑板报
+            雪狐黑板报
           </span>
           <span className="ms-auto rounded-full bg-primary-4 px-2 py-0.5 text-xs text-text-tertiary">
             后台
@@ -77,7 +77,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {/* 顶部横滚导航（窄屏） */}
       <div className="sticky top-0 z-40 border-b border-hairline bg-surface-secondary lg:hidden">
         <div className="flex h-12 items-center gap-2 px-4">
-          <Image src="/logo.svg" alt="" width={20} height={20} />
+          <Image src="/logo.png" alt="" width={20} height={20} />
           <span className="text-sm font-medium text-text-emphasis">后台</span>
         </div>
         <nav className="overflow-x-auto px-2 pb-2">

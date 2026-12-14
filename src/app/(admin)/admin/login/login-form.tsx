@@ -13,10 +13,10 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <div className="w-full max-w-100">
       <div className="mb-8 flex flex-col items-center gap-3">
-        <Image src="/logo.svg" alt="" width={44} height={44} />
+        <Image src="/logo.png" alt="" width={44} height={44} />
         <div className="text-center">
           <h1 className="text-[21px] font-medium tracking-tight text-text-emphasis">
-            DimLens黑板报 管理后台
+            雪狐黑板报 管理后台
           </h1>
           <p className="mt-1 text-sm text-text-tertiary">仅站点管理员可访问</p>
         </div>

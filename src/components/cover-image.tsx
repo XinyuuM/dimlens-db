@@ -43,7 +43,7 @@ export function CoverPlaceholder({ className, alt }: { className?: string; alt: 
       className={`flex items-center justify-center bg-surface-tertiary ${className ?? ""}`}
     >
       <Image
-        src="/logo.svg"
+        src="/logo.png"
         alt=""
         width={32}
         height={32}

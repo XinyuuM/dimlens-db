@@ -1,8 +1,17 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export default function NotFound() {
   return (
     <div className="container-gutter flex flex-col items-center py-24 max-md:py-16">
+      <Image
+        src="/404-haku.png"
+        alt=""
+        width={512}
+        height={475}
+        priority
+        className="mb-2 w-36 max-md:w-28"
+      />
       <p className="text-[clamp(2.5rem,2rem+2vw,4rem)] font-medium tracking-[-0.02em] text-text-emphasis">
         404
       </p>
