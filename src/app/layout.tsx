@@ -15,7 +15,7 @@ const notoSansSc = Noto_Sans_SC({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://platform.dimlens.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hakufox.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -97,7 +97,7 @@ export function SiteFooter() {
               rel="noreferrer"
               className="transition-colors duration-short ease-curve-a hover:text-text-secondary motion-reduce:transition-none"
             >
-              鄂ICP备2025165652号-2
+              鄂ICP备2025165652号-3
             </a>
             <a
               href="https://beian.mps.gov.cn/#/query/webSearch?code=42132102000211"

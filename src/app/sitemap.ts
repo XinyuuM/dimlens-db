@@ -6,7 +6,7 @@ import { quarterToSlug } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 function base(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://dimlens.com";
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://hakufox.com";
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

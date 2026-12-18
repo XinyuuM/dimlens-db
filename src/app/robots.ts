@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 function base(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://dimlens.com";
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://hakufox.com";
 }
 
 export default function robots(): MetadataRoute.Robots {
