@@ -14,7 +14,7 @@ const NAV: NavItem[] = [
   { href: "/schedule", label: "排期" },
   { href: "/research", label: "研究" },
   { href: "/blog", label: "博文" },
-  { href: "https://cisr.dimlens.com/", label: "期刊", external: true },
+  { href: "https://cisr.hakufox.com/", label: "期刊", external: true },
 ];
 
 /** 公开区顶栏：固定 54px + 毛玻璃 + 底部发丝线；≥1020px 横排导航 + 搜索胶囊，窄屏收纳进抽屉 */
