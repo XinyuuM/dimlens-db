@@ -21,10 +21,7 @@ const SUPPORT: FooterLink[] = [
 
 const POLICIES: FooterLink[] = [{ href: "/policies/terms-of-use", label: "使用条款" }];
 
-const ORGANIZATION: FooterLink[] = [
-  { href: "/about", label: "关于我们" },
-  { href: "/contributor", label: "成为贡献者" },
-];
+const ORGANIZATION: FooterLink[] = [{ href: "/about", label: "关于我们" }];
 
 const linkCls =
   "text-sm text-text-tertiary transition-colors duration-short ease-curve-a hover:text-text-emphasis motion-reduce:transition-none";
