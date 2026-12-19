@@ -16,7 +16,7 @@ const RESOURCES: FooterLink[] = [{ href: "/announcements/source-lenstv", label: 
 
 const SUPPORT: FooterLink[] = [
   { href: "/stats", label: "数据统计" },
-  { href: "https://status.dimlens.com/", label: "服务状态", external: true },
+  { href: "https://status.hakufox.com/", label: "服务状态", external: true },
 ];
 
 const POLICIES: FooterLink[] = [{ href: "/policies/terms-of-use", label: "使用条款" }];
