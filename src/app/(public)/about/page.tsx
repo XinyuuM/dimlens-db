@@ -36,10 +36,22 @@ export default function AboutPage() {
 
       <div className="mt-10 max-w-160 space-y-8 text-sm leading-relaxed text-text-secondary max-md:mt-8">
         <p className="mt-3">
-          以动画为起点，逐步延伸至漫画、游戏、轻小说等更广阔的 ACGN
-          领域，尝试用数据的严谨与评论的温度，记录这个时代的二次元文化。
+          以ACG(Anime/Comic/Galgame)为核心，逐步延伸至亚文化研究、社会洞察等更广阔的领域。用数据的严谨与评论的温度，记录这个时代的变迁。
         </p>
       </div>
+
+      {/* 视觉区：黑板合照（文案待补） */}
+      <section className="mt-16 max-md:mt-12">
+        <div className="overflow-hidden rounded-2xl border border-hairline">
+          <Image
+            src="/about-group.webp"
+            alt="Hakufox 成员们的黑板粉笔合照"
+            width={1600}
+            height={686}
+            className="h-auto w-full"
+          />
+        </div>
+      </section>
     </div>
   );
 }
