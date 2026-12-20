@@ -23,7 +23,8 @@ export const metadata: Metadata = {
     default: "雪狐黑板报 – 番剧排期与资料库",
     template: "%s – 雪狐黑板报",
   },
-  description: "自建数据的番剧排期、评分与 PV 资料库",
+  description:
+    "Hakufox（雪狐）是一个 ACGN 文化研究小组。以动画、漫画、游戏为核心，用数据的严谨与评论的温度，记录这个时代的变迁。",
   openGraph: {
     siteName: "雪狐黑板报",
   },

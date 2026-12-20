@@ -12,7 +12,7 @@ type Props = {
 /** 胶囊搜索输入框：GET 提交到 /search；字号 16px（iOS 聚焦缩放底线） */
 export function SearchInput({
   defaultValue = "",
-  placeholder = "搜索番剧…",
+  placeholder = "搜索番剧、研究、博文…",
   autoFocus,
 }: Props) {
   const [focused, setFocused] = useState(false);

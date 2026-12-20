@@ -71,9 +71,9 @@ export function SiteHeader() {
         </nav>
 
         <div className="ms-auto flex items-center gap-2">
-          {/* 桌面搜索胶囊：外层容器控制聚焦展开 240→480px */}
-          <div className="hidden w-60 min-[1020px]:block min-[1020px]:transition-[width] min-[1020px]:duration-medium min-[1020px]:ease-primary min-[1020px]:motion-reduce:transition-none min-[1020px]:focus-within:w-120">
-            <SearchInput placeholder="搜索番剧…" />
+          {/* 桌面搜索胶囊：外层容器控制聚焦展开 256→480px */}
+          <div className="hidden w-64 min-[1020px]:block min-[1020px]:transition-[width] min-[1020px]:duration-medium min-[1020px]:ease-primary min-[1020px]:motion-reduce:transition-none min-[1020px]:focus-within:w-120">
+            <SearchInput />
           </div>
 
           <ThemeToggle />
@@ -109,7 +109,7 @@ export function SiteHeader() {
       >
         <div className="container-gutter flex flex-col gap-1 py-4">
           <div className="pb-2">
-            <SearchInput placeholder="搜索番剧…" />
+            <SearchInput />
           </div>
           {NAV.map((item) =>
             item.external ? (

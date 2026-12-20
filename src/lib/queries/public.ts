@@ -3,6 +3,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { airTimeToBeijingMinutes, beijingNow, slugToQuarter } from "@/lib/format";
+import { extractPlainText } from "@/lib/markdown";
 import { CHANNEL_INFOBOX_KEYS } from "@/lib/stats-clean";
 
 export const PUBLISHED = { dataStatus: "published" as const };
@@ -412,6 +413,77 @@ export async function searchSubjects(params: SearchParams): Promise<SearchResult
   const rowsPage = ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return { rows: rowsPage, total, page, totalPages };
+}
+
+export type SearchPostHit = {
+  id: bigint;
+  slug: string;
+  title: string;
+  publishedAt: Date | null;
+  excerpt: string;
+};
+
+export type SearchContentResult = {
+  research: SearchPostHit[];
+  blog: SearchPostHit[];
+  announcements: SearchPostHit[];
+};
+
+const POST_HIT_CAP = 20;
+
+/** 正文摘要：优先截取关键词命中位置附近，未命中则取开头 */
+function makeExcerpt(md: string, q: string, max = 120): string {
+  const text = extractPlainText(md, 100000);
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx < 0) return text.length > max ? `${text.slice(0, max)}…` : text;
+  const start = Math.max(0, idx - 30);
+  const end = Math.min(text.length, start + max);
+  return `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+}
+
+/** 全站搜索文章类内容：研究 / 博文 / 公告（标题或正文命中，标题命中优先） */
+export async function searchContent(q: string): Promise<SearchContentResult> {
+  const term = q.trim().slice(0, 64);
+  if (!term) return { research: [], blog: [], announcements: [] };
+
+  const where = {
+    status: "published" as const,
+    OR: [{ title: { contains: term } }, { contentMd: { contains: term } }],
+  };
+  const select = {
+    id: true,
+    slug: true,
+    title: true,
+    contentMd: true,
+    publishedAt: true,
+  };
+  const orderBy = { publishedAt: "desc" as const };
+  const ql = term.toLowerCase();
+
+  const [research, blog, announcements] = await Promise.all([
+    prisma.researchPost.findMany({ where, select, orderBy, take: POST_HIT_CAP }),
+    prisma.blogPost.findMany({ where, select, orderBy, take: POST_HIT_CAP }),
+    prisma.announcement.findMany({ where, select, orderBy, take: POST_HIT_CAP }),
+  ]);
+
+  const toHits = (rows: typeof research): SearchPostHit[] =>
+    rows
+      .map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        title: r.title,
+        publishedAt: r.publishedAt,
+        excerpt: makeExcerpt(r.contentMd, term),
+        titleHit: r.title.toLowerCase().includes(ql),
+      }))
+      .sort((a, b) => Number(b.titleHit) - Number(a.titleHit))
+      .map(({ titleHit: _titleHit, ...hit }) => hit);
+
+  return {
+    research: toHits(research),
+    blog: toHits(blog),
+    announcements: toHits(announcements),
+  };
 }
 
 // ---------- 公告 ----------
