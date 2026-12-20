@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CoverImage } from "@/components/cover-image";
@@ -6,14 +7,22 @@ import {
   getLatestAnnouncements,
   getLatestBlogPosts,
   getLatestResearchPosts,
-  getTodaySubjects,
 } from "@/lib/queries/public";
 import { extractPlainText } from "@/lib/markdown";
-import { TodayCard } from "@/components/today-card";
-import { EmptyState } from "@/components/ui";
-import { formatDateCn, quarterToSlug } from "@/lib/format";
+import { formatDateCn } from "@/lib/format";
 
 export const revalidate = 300;
+
+// 账号展示：新增账号在此追加一项（头像放 public/accounts/）
+const ACCOUNTS = [
+  {
+    name: "雪狐Haku",
+    platform: "bilibili",
+    desc: "我们不是专业媒体，我们与你一同进步",
+    href: "https://space.bilibili.com/3690970484836403",
+    avatar: "https://qiniu.hakufox.com/source/img/haku.jpg",
+  },
+];
 
 export const metadata: Metadata = {
   // absolute：不加模板后缀，标签页仅显示品牌名
@@ -22,8 +31,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [{ season, isFallback, subjects }, notices, posts, blogList, featured] = await Promise.all([
-    getTodaySubjects(),
+  const [notices, posts, blogList, featured] = await Promise.all([
     getLatestAnnouncements(3),
     getLatestResearchPosts(4),
     getLatestBlogPosts(4),
@@ -31,13 +39,6 @@ export default async function HomePage() {
   ]);
   // 阅读时长：中文约 400 字/分钟，至少 1 分钟
   const readMinutes = featured ? Math.max(1, Math.round(extractPlainText(featured.contentMd, Infinity).length / 400)) : 0;
-  const bjDate = new Intl.DateTimeFormat("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    month: "numeric",
-    day: "numeric",
-    weekday: "short",
-  }).format(new Date());
-  const seasonHref = `/schedule/${season.year}/${quarterToSlug(season.quarter)}`;
 
   return (
     <div className="container-gutter py-10 max-md:py-6">
@@ -73,47 +74,6 @@ export default async function HomePage() {
             </div>
           </Link>
         </section>
-      )}
-
-      <div className="mb-6">
-        <h1 className="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-medium leading-tight tracking-[-0.015em] text-text-emphasis">
-          今日放送
-        </h1>
-        <p className="mt-2 text-sm text-text-tertiary">{bjDate} · 按北京时间排序</p>
-      </div>
-
-      {isFallback && (
-        <div className="mb-6 rounded-md bg-primary-2 px-4 py-3 text-sm text-text-secondary">
-          当前季度暂无数据，以下为 {season.year} 年第 {season.quarter} 季的放送信息。
-        </div>
-      )}
-
-      {subjects.length === 0 ? (
-        <EmptyState
-          title="今天没有检索到放送条目"
-          hint="也许今天恰好没有更新，或数据仍在整理中。"
-          action={{ href: seasonHref, label: `查看 ${season.year} 第 ${season.quarter} 季排期` }}
-        />
-      ) : (
-        <>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {subjects.map((s, i) => (
-              <TodayCard key={s.id} subject={s} priority={i < 4} />
-            ))}
-          </div>
-
-          <div className="mt-8 flex items-center justify-between gap-4">
-            <p className="text-sm text-text-tertiary">
-              共 {subjects.length} 部今日更新 · 时间为北京时间
-            </p>
-            <Link
-              href={seasonHref}
-              className="rounded-full border border-hairline px-4 py-1.5 text-sm text-text-secondary transition-colors duration-short ease-curve-a hover:bg-primary-4 hover:text-text-emphasis motion-reduce:transition-none"
-            >
-              查看完整周历 →
-            </Link>
-          </div>
-        </>
       )}
 
       {posts.length > 0 && (
@@ -241,6 +201,42 @@ export default async function HomePage() {
                     {a.title}
                   </span>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {ACCOUNTS.length > 0 && (
+        <section aria-label="关注我们" className="mt-12">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h2 className="text-h4 text-text-emphasis">关注我们</h2>
+          </div>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+            {ACCOUNTS.map((a) => (
+              <li key={a.href}>
+                <a
+                  href={a.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-4 rounded-md border border-hairline px-4 py-3.5 transition-colors duration-short ease-curve-a hover:bg-primary-4 motion-reduce:transition-none"
+                >
+                  <Image
+                    src={a.avatar}
+                    alt=""
+                    width={48}
+                    height={48}
+                    className="size-12 shrink-0 rounded-full"
+                  />
+                  <span className="min-w-0 flex-auto">
+                    <span className="block truncate text-sm font-medium text-text-emphasis">
+                      {a.name}
+                    </span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-text-tertiary">
+                      {a.platform} · {a.desc}
+                    </span>
+                  </span>
+                </a>
               </li>
             ))}
           </ul>
