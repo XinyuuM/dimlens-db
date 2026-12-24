@@ -19,6 +19,8 @@
 .DS_Store
 *.pem
 .screenshots/
+# local agent/MCP config (contains tokens)
+/.trae/
 
 # office lock files
 ~$*
