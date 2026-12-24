@@ -153,12 +153,18 @@ export function RelationGroups({
   const flat: Flat[] = [];
 
   // 入边 relation 是 Bangumi 源条目视角（对方声明「本条目是我的前传/续集」），
-  // 展示在本条目页面时需反转方向词，否则续作会显示成「前传」
-  const REL_INVERT: Record<string, string> = { 前传: "续作", 续集: "前传", 续作: "前传" };
+  // 展示在本条目页面时需反转方向词，否则续集/前传会显示反了
+  const REL_INVERT: Record<string, string> = { 前传: "续集", 续集: "前传" };
+
+  // 同一目标可能在 from / to 各有一条（Bangumi 双向数据），按目标 slug 去重：
+  // 先收出边（本条目自己声明的文案与分组），入边只在没有出边时补位
+  const seen = new Set<string>();
 
   for (const e of from) {
     const s = e.subject;
     if (!s || s.dataStatus !== "published") continue;
+    if (seen.has(s.slug)) continue;
+    seen.add(s.slug);
     flat.push({
       id: `${e.id}-${s.slug}`,
       label: e.relation || e.relationGroup,
@@ -169,6 +175,8 @@ export function RelationGroups({
   for (const e of to) {
     const s = e.subject;
     if (!s || s.dataStatus !== "published") continue;
+    if (seen.has(s.slug)) continue;
+    seen.add(s.slug);
     flat.push({
       id: `${e.id}-${s.slug}`,
       label: REL_INVERT[e.relation] ?? (e.relation || e.relationGroup),
@@ -176,7 +184,6 @@ export function RelationGroups({
       s,
     });
   }
-
   const groups: Array<{ key: string; title: string; items: Flat[]; collapsed?: boolean }> = [
     { key: "MAIN", title: "前作 / 续作", items: flat.filter((f) => f.group === "MAIN") },
     { key: "ADAPTATION", title: "改编", items: flat.filter((f) => f.group === "ADAPTATION") },
