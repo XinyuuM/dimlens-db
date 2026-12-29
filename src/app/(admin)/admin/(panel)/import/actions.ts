@@ -104,14 +104,23 @@ function snapshotBefore(subject: Record<string, unknown>): Record<string, unknow
   return out;
 }
 
+/** 首播日期 → 放送季度：冬 1–3 / 春 4–6 / 夏 7–9 / 秋 10–12 月；
+ *  12 月首播归入次年 Q1（冬番按放送年度标记，2026-12-31 → 2027 冬），与 2019–2025 历史条目一致 */
+function seasonOfDate(dateStr: string): { year: number; quarter: number } | null {
+  const [y, m] = dateStr.split("-").map(Number);
+  if (!y || !m) return null;
+  if (m === 12) return { year: y + 1, quarter: 1 };
+  return { year: y, quarter: m <= 3 ? 1 : m <= 6 ? 2 : m <= 9 ? 3 : 4 };
+}
+
 /** 按日期解析季度：seed 2020–2035 缺失时补建 */
 async function resolveSeason(
   tx: Prisma.TransactionClient,
   dateStr: string,
 ): Promise<bigint | null> {
-  const [y, m] = dateStr.split("-").map(Number);
-  if (!y || !m) return null;
-  const quarter = m <= 3 ? 1 : m <= 6 ? 2 : m <= 9 ? 3 : 4;
+  const season = seasonOfDate(dateStr);
+  if (!season) return null;
+  const { year: y, quarter } = season;
   const found = await tx.season.findUnique({ where: { year_quarter: { year: y, quarter } } });
   if (found) return found.id;
   const startMonth = (quarter - 1) * 3 + 1;
@@ -631,6 +640,7 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
           }
 
           // ---- 跨季迁移：条目跟随最新放送期（date 同步为最新开播日，旧季度页不再显示）----
+          // 季度按首播日期推导：12 月首播归次年 Q1，1 月新番不会被拖回上一年秋
           if (n.date) {
             const targetSeasonId = await resolveSeason(tx, n.date);
             if (targetSeasonId && targetSeasonId !== subject.seasonId) {
@@ -680,7 +690,7 @@ export async function promoteBatchAction(_prev: Msg | null, formData: FormData):
           const pendingSlug = useRomaji
             ? await ensureUniqueSlug(tx, romaji)
             : `__pending_${crypto.randomUUID().slice(0, 8)}`;
-          // 季度归属以批次目标季度为准（12 月下旬早放映的 1 月新番也归批次季度）；未绑定季度的批次再按行日期推导
+          // 季度归属以批次目标季度为准（12 月首播的 1 月新番与按日期推导一致，同归次年 Q1）；未绑定季度的批次再按行日期推导
           const seasonId = batch.seasonId ?? (n.date ? await resolveSeason(tx, n.date) : null);
           const subject = await tx.subject.create({
             data: {
